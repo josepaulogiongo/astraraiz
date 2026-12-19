@@ -119,7 +119,7 @@ export function AppShell() {
     return (
       <div className="h-[100dvh] w-screen overflow-hidden grid grid-cols-[1fr_400px] bg-cosmos">
         {/* Left: Live bioluminescent Canvas stage */}
-        <section className="relative h-full w-full overflow-hidden">
+        <main className="relative h-full w-full overflow-hidden">
           <TreeCanvasView viewportOffsetY={0} />
           <div className="absolute top-0 left-0 right-0 z-20 pointer-events-none">
             <TopHud />
@@ -130,7 +130,7 @@ export function AppShell() {
           <div className="absolute right-4 bottom-5 z-20">
             <QuickJumpPills />
           </div>
-        </section>
+        </main>
 
         {/* Right: Fixed Split View upgrades panel */}
         <aside className="h-full border-l border-white/10 bg-[#0b0e19]/95 backdrop-blur-xl flex flex-col min-h-0">
@@ -172,9 +172,9 @@ export function AppShell() {
 
   return (
     <div className="relative h-[100dvh] w-screen overflow-hidden bg-cosmos">
-      <div className="absolute inset-0">
+      <main className="absolute inset-0">
         <TreeCanvasView viewportOffsetY={mobileViewportOffset} />
-      </div>
+      </main>
 
       <div className="absolute top-0 left-0 right-0 z-20 pointer-events-none">
         <TopHud />

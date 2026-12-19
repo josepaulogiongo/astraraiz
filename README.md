@@ -38,10 +38,17 @@ Leia e execute na ordem abaixo:
 
 ## 🌐 Jogue Agora (HTTPS Gratuito + PWA Offline)
 
-- **Link público:** https://josepaulogiongo.github.io/astraraiz/
-- **Custo de hospedagem:** **R$ 0,00** (publicado no GitHub Pages via branch `gh-pages` — também pronto para Cloudflare Pages com `public/_headers` e `public/_redirects`).
-- **Auto-deploy opcional via GitHub Actions:** o workflow pronto está salvo em [`docs/github-pages-workflow.yml`](./docs/github-pages-workflow.yml). Para ativar deploy automático a cada `git push main`, rode `gh auth refresh -s workflow` e mova o arquivo para `.github/workflows/deploy.yml`.
+- **Link principal (Cloudflare Pages):** https://astraraiz.pages.dev/
+- **Espelho (GitHub Pages):** https://josepaulogiongo.github.io/astraraiz/
+- **Custo de hospedagem:** **R$ 0,00** (publicado com HTTPS automático, cabeçalhos imutáveis em `public/_headers` e fallback SPA em `public/_redirects`).
+- **Auto-deploy opcional via GitHub Actions:** workflows prontos em [`docs/cloudflare-pages-workflow.yml`](./docs/cloudflare-pages-workflow.yml) e [`docs/github-pages-workflow.yml`](./docs/github-pages-workflow.yml).
 - **Modo Debug (Dev/Teste do Final):** adicione `?debug=1` à URL para acessar o painel de teste rápido do Final Verdadeiro e Modo Infinito.
+
+### ✅ Auditoria Fase 6 (Produção — `https://astraraiz.pages.dev`)
+- **Lighthouse Desktop:** **Performance 100 · Acessibilidade 100 · Boas Práticas 100 · SEO 100** (`FCP 0.3s`, `LCP 0.3s`, `TBT 0ms`, `CLS 0`).
+- **Lighthouse Mobile:** **Performance 97–100 · Acessibilidade 100 · Boas Práticas 100 · SEO 100** (`FCP 1.0s`, `LCP 1.0s`, `CLS 0`).
+- **PWA & Offline Real:** `manifest.webmanifest` completo (`id`, `standalone`, `display_override`, ícones `192`/`512`/`maskable`), Service Worker com **20 entradas únicas** (`1077.39 KiB`) sem duplicatas, `sw.js` servido com `no-cache, no-store, must-revalidate` e carregamento offline verificado com `0` erros.
+- **Mobile & Acessibilidade:** validado em `390×844`, `375×667`, `844×390` (landscape) e `1440×900` sem overflow horizontal; `batterySaver` reduz DPR para `1.25`, limita a 30fps e desativa `backdrop-filter`; `reducedMotion` congela animações no Canvas e CSS; heap estável (~5,8 MB).
 
 ### 📲 Como Instalar como App (Offline)
 - **PC (Chrome / Edge):** clique no ícone de instalação na barra de endereços (`Instalar AstraRaiz`).
@@ -59,11 +66,11 @@ npm run build   # TypeScript strict + Vite + PWA Service Worker
 npm run preview # Pré-visualização local do build de produção
 ```
 
-### Deploy Gratuito no Cloudflare Pages (alternativa)
-1. Conecte o repositório `josepaulogiongo/astraraiz` no painel Cloudflare Pages.
-2. **Build command:** `npm run build`
-3. **Output directory:** `dist`
-4. Os arquivos `public/_headers` (cache imutável + `sw.js` sem cache) e `public/_redirects` (fallback SPA) já estão configurados.
+### Deploy Gratuito no Cloudflare Pages (CLI local)
+```bash
+npm run deploy:cf   # build + deploy para https://astraraiz.pages.dev
+```
+Ou conecte o repositório `josepaulogiongo/astraraiz` no painel Cloudflare Pages (`Build command: npm run build`, `Output directory: dist`). Os arquivos `public/_headers`, `public/_redirects` e `public/robots.txt` já estão configurados.
 
 ---
 

@@ -67,7 +67,7 @@ export function BarrierCard({ kind, id }: BarrierCardProps) {
               {kind === 'soil' ? t('barriers.soilTitle') : t('barriers.skyTitle')}
             </span>
           </div>
-          <h4 className="text-sm font-bold text-white mt-0.5">{t(def.nameKey)}</h4>
+          <h2 className="text-sm font-bold text-white mt-0.5">{t(def.nameKey)}</h2>
           <p className="text-[11px] text-slate-400 leading-snug mt-0.5">
             {t(def.descKey)}
           </p>
@@ -99,11 +99,11 @@ export function BarrierCard({ kind, id }: BarrierCardProps) {
       <div className="flex items-center justify-between text-[11px] tabular-nums pt-0.5 text-slate-300">
         <span>{t('barriers.costLabel')}:</span>
         <div className="flex items-center gap-2 font-bold">
-          <span className={evaluation.canAffordLumen ? 'text-lumen' : 'text-slate-500'}>
+          <span className={evaluation.canAffordLumen ? 'text-lumen' : 'text-slate-400'}>
             {formatDecimal(evaluation.lumenCost, notation)} LM
           </span>
           {evaluation.starDewCost.gt(0) && (
-            <span className={evaluation.canAffordStarDew ? 'text-dew' : 'text-slate-500'}>
+            <span className={evaluation.canAffordStarDew ? 'text-dew' : 'text-slate-400'}>
               {formatDecimal(evaluation.starDewCost, notation)} ORV
             </span>
           )}
@@ -117,7 +117,7 @@ export function BarrierCard({ kind, id }: BarrierCardProps) {
         className={`w-full min-h-[48px] rounded-xl px-4 border text-xs font-bold transition ${
           evaluation.canBreak
             ? 'border-amber-300/75 bg-amber-300/20 hover:bg-amber-300/30 text-amber-100 cursor-pointer shadow-[0_0_20px_rgba(250,204,21,0.2)]'
-            : 'border-white/10 bg-white/5 text-slate-500 cursor-not-allowed'
+            : 'border-white/10 bg-white/5 text-slate-400 cursor-not-allowed'
         }`}
       >
         {evaluation.canBreak ? `⚡ ${t('barriers.break')}` : t('barriers.locked')}
