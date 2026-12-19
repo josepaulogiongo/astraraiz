@@ -7,6 +7,7 @@ import {
 import { getGuardianDefinition, type GuardianId } from '../../data/guardians';
 import { t } from '../../i18n';
 import { useGameStore } from '../../store/useGameStore';
+import { EventEmblem, GuardianEmblem, SymphonyIcon } from '../icons/GameIcons';
 
 export function ActiveSkillsBar() {
   const game = useGameStore((s) => s.game);
@@ -33,20 +34,14 @@ export function ActiveSkillsBar() {
 
   return (
     <div className="flex flex-col items-start gap-2 select-none pointer-events-none">
-      {/* Active Rare Event alert pill */}
+      {/* Active Rare Event alert plaque */}
       {activeEvent && (
         <button
           type="button"
           onClick={jumpToActiveEvent}
-          className="pointer-events-auto min-h-[38px] rounded-full border border-amber-300/75 bg-amber-500/25 hover:bg-amber-500/35 backdrop-blur-md shadow-lg px-3 py-1 text-xs font-bold text-amber-100 flex items-center gap-1.5 animate-pulse cursor-pointer"
+          className="pointer-events-auto min-h-[38px] rounded-xl game-btn-gold px-3 py-1.5 text-xs font-bold flex items-center gap-1.5 cursor-pointer"
         >
-          <span aria-hidden="true">
-            {activeEvent.kind === 'bioluminescent_spore'
-              ? '🍄'
-              : activeEvent.kind === 'dew_comet'
-                ? '☄️'
-                : '🔮'}
-          </span>
+          <EventEmblem kind={activeEvent.kind} size={15} />
           <span>
             {t('events.alert', {
               name: t(`events.${activeEvent.kind}.name`),
@@ -57,23 +52,27 @@ export function ActiveSkillsBar() {
 
       {/* Active Symphony Badge */}
       {symphony.tier >= 2 && (
-        <div className="pointer-events-none rounded-full border border-amber-300/70 bg-purple-950/85 backdrop-blur-md px-3 py-1 text-[11px] font-bold text-amber-100 tabular-nums shadow-lg">
-          🎵 {symphony.tier === 3 ? '+150%' : '+50%'} ·{' '}
-          {Math.max(1, Math.ceil((symphony.endsAt - nowMs) / 1000))}s
+        <div className="pointer-events-none rounded-xl border border-lumen bg-card shadow-md px-3 py-1 text-[11px] font-bold text-lumen tabular-nums flex items-center gap-1.5">
+          <SymphonyIcon size={14} />
+          <span>
+            Sinfonia {symphony.tier === 3 ? '+150%' : '+50%'} ·{' '}
+            {Math.max(1, Math.ceil((symphony.endsAt - nowMs) / 1000))}s
+          </span>
         </div>
       )}
 
-      {/* Quick-cast Guardian pills */}
+      {/* Quick-cast Guardian buttons */}
       {assigned.length > 0 && (
-        <div className="pointer-events-auto flex items-center gap-1.5 flex-wrap max-w-[260px]">
+        <div className="pointer-events-auto game-card-elevated rounded-xl p-1.5 flex items-center gap-1.5 flex-wrap max-w-[260px]">
           {canTriggerSymphony && (
             <button
               type="button"
               onClick={triggerSymphony}
               title={t('guardians.triggerSymphony')}
-              className="min-h-[38px] px-2.5 rounded-full border border-amber-300/70 bg-amber-300/20 hover:bg-amber-300/35 text-[11px] font-bold text-amber-100 backdrop-blur-md shadow-lg cursor-pointer"
+              className="min-h-[36px] px-2.5 rounded-lg game-btn-gold text-[11px] font-bold flex items-center gap-1 cursor-pointer"
             >
-              🎵 Sinfonia
+              <SymphonyIcon size={13} />
+              <span>Sinfonia</span>
             </button>
           )}
           {assigned.slice(0, 4).map((entry) => {
@@ -88,18 +87,20 @@ export function ActiveSkillsBar() {
                 disabled={!ready}
                 onClick={() => activateGuardian(entry.guardianId as GuardianId)}
                 title={`${t(def.nameKey)} — ${t(def.activeNameKey)}`}
-                className={`min-w-[40px] min-h-[40px] rounded-full border backdrop-blur-md shadow-lg flex items-center justify-center relative transition ${
+                className={`min-w-[38px] min-h-[38px] rounded-lg border flex items-center justify-center relative transition ${
                   ready
-                    ? 'border-white/40 bg-slate-900/85 hover:scale-105 cursor-pointer'
-                    : 'border-white/10 bg-slate-950/65 opacity-60 cursor-not-allowed'
+                    ? 'bg-parchment hover:bg-well cursor-pointer'
+                    : 'bg-well/70 opacity-60 cursor-not-allowed border-line'
                 }`}
+                style={{
+                  borderColor: ready ? def.accent : undefined,
+                  color: ready ? def.accent : '#857968',
+                }}
               >
-                <span className="text-base leading-none" aria-hidden="true">
-                  {def.icon}
-                </span>
+                <GuardianEmblem id={def.id} size={18} />
                 {!ready && (
-                  <span className="absolute -bottom-1 rounded-full bg-slate-950 px-1 text-[9px] font-bold text-slate-300 tabular-nums border border-white/15">
-                    {Math.ceil(cd)}
+                  <span className="absolute -bottom-1.5 rounded bg-ink px-1 text-[9px] font-bold text-card tabular-nums">
+                    {Math.ceil(cd)}s
                   </span>
                 )}
               </button>

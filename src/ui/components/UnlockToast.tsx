@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { useGameStore, type UnlockToastItem } from '../../store/useGameStore';
+import { JournalIcon, TrophyIcon } from '../icons/GameIcons';
 
 function SingleToast({ item }: { item: UnlockToastItem }) {
   const dismissToast = useGameStore((s) => s.dismissToast);
@@ -21,18 +22,20 @@ function SingleToast({ item }: { item: UnlockToastItem }) {
         setActiveTab('journal');
         dismissToast(item.id);
       }}
-      className={`pointer-events-auto w-full max-w-[300px] text-left rounded-2xl border backdrop-blur-md shadow-xl px-3.5 py-2.5 flex items-center gap-2.5 cursor-pointer transition hover:brightness-110 ${
-        isAch
-          ? 'border-lumen/55 bg-slate-950/90 text-amber-100'
-          : 'border-emerald-400/55 bg-slate-950/90 text-emerald-100'
+      className={`pointer-events-auto w-full max-w-[300px] text-left game-card-elevated rounded-xl px-3.5 py-2.5 flex items-center gap-3 cursor-pointer transition hover:brightness-98 border-l-4 ${
+        isAch ? 'border-l-lumen' : 'border-l-sap'
       }`}
     >
-      <span className="text-lg shrink-0" aria-hidden="true">
-        {isAch ? '🏅' : '📖'}
+      <span
+        className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${
+          isAch ? 'bg-lumen-soft text-lumen' : 'bg-sap-soft text-sap'
+        }`}
+      >
+        {isAch ? <TrophyIcon size={17} /> : <JournalIcon size={17} />}
       </span>
       <div className="min-w-0">
-        <div className="text-xs font-bold truncate">{item.title}</div>
-        <div className="text-[10px] opacity-80 truncate">{item.subtitle}</div>
+        <div className="text-xs font-bold text-ink truncate">{item.title}</div>
+        <div className="text-[11px] text-ink-muted truncate">{item.subtitle}</div>
       </div>
     </button>
   );
@@ -49,7 +52,7 @@ export function UnlockToastContainer() {
     <div
       className="fixed z-40 flex flex-col gap-2 pointer-events-none items-end max-w-[calc(100vw-24px)]"
       style={{
-        top: 'calc(env(safe-area-inset-top, 0px) + 108px)',
+        top: 'calc(env(safe-area-inset-top, 0px) + 68px)',
         right: 'max(env(safe-area-inset-right, 0px), 0.75rem)',
       }}
     >

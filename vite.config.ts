@@ -49,8 +49,8 @@ export default defineConfig({
         display: 'standalone',
         display_override: ['standalone', 'minimal-ui'],
         orientation: 'any',
-        theme_color: '#090714',
-        background_color: '#090714',
+        theme_color: '#296D4C',
+        background_color: '#F3EEE4',
         categories: ['games', 'entertainment'],
         icons: [
           {

@@ -1,7 +1,21 @@
+import { useState } from 'react';
 import { canTriggerTrueEnding, formatDecimal, previewPollination } from '../../core';
 import { getPlanetDefinition } from '../../data/planets';
 import { t, type TranslationKey } from '../../i18n';
 import { useGameStore } from '../../store/useGameStore';
+import {
+  BottleneckIcon,
+  CloseIcon,
+  DewIcon,
+  HelpIcon,
+  LumenIcon,
+  PlanetEmblem,
+  PollenIcon,
+  ResonanceIcon,
+  SoundOffIcon,
+  SoundOnIcon,
+  SparkleIcon,
+} from '../icons/GameIcons';
 
 export function TopHud() {
   const game = useGameStore((s) => s.game);
@@ -16,22 +30,22 @@ export function TopHud() {
   const setActiveTab = useGameStore((s) => s.setActiveTab);
   const openEndingRitual = useGameStore((s) => s.openEndingRitual);
   const toggleMute = useGameStore((s) => s.toggleMute);
+  const [helpOpen, setHelpOpen] = useState(false);
 
   const pollPreview = previewPollination(game);
   const showPollenPill = game.meta.pollenLifetime.gt(0) || pollPreview.canPollinate;
   const showCosmosPill = game.meta.completedPlanets.length > 0 || cos.gt(0);
   const activePlanet = getPlanetDefinition(game.meta.activePlanetId);
   const endingReady = canTriggerTrueEnding(game);
-
   const lumenPerSec = flow.effectiveRate.mul(flow.lumenValue);
 
   const statusTone = flow.isHarmonicResonance
-    ? 'border-lumen/55 bg-lumen/15 text-lumen'
+    ? 'border-lumen/45 bg-lumen-soft text-lumen hover:bg-[#F7E7C0]'
     : flow.bottleneck === 'trunk'
-      ? 'border-alert/60 bg-alert/15 text-amber-300'
+      ? 'border-alert/45 bg-alert-soft text-alert hover:bg-[#FBE4CA]'
       : flow.bottleneck === 'canopy'
-        ? 'border-dew/60 bg-dew/15 text-sky-300'
-        : 'border-sap/55 bg-sap/15 text-emerald-300';
+        ? 'border-dew/45 bg-dew-soft text-dew hover:bg-[#D5E9F5]'
+        : 'border-sap/45 bg-sap-soft text-sap hover:bg-[#D5EADF]';
 
   const statusLabel = flow.isHarmonicResonance
     ? t('hud.resonanceShort', {
@@ -44,110 +58,200 @@ export function TopHud() {
         : t('bottleneck.canopySaturated');
 
   return (
-    <header className="pt-safe px-safe pb-2 pointer-events-none select-none">
-      <div className="pointer-events-auto rounded-2xl border border-white/12 bg-slate-950/72 backdrop-blur-md shadow-xl px-2.5 sm:px-3 py-2 flex flex-col gap-1.5 min-[900px]:flex-row min-[900px]:items-center min-[900px]:justify-between">
-        {/* Resources + Audio Toggle (wraps cleanly on narrow mobile viewports) */}
-        <div className="flex flex-col gap-1.5 min-[900px]:flex-row min-[900px]:items-center min-[900px]:gap-4 min-w-0">
-          <div className="flex items-center justify-between gap-2 min-w-0">
-            <div className="flex items-center gap-1.5 min-w-0">
-              <span className="text-base leading-none shrink-0" aria-hidden="true">
-                ✨
-              </span>
-              <div className="flex items-baseline gap-1.5 min-w-0 flex-wrap">
-                <span className="text-sm sm:text-base font-bold text-lumen tabular-nums truncate">
-                  {formatDecimal(lumen, notation)} {t('resources.lumenShort')}
+    <header className="relative z-30 bg-card border-b border-line shadow-[0_2px_8px_rgba(36,30,24,0.08)] pt-safe select-none shrink-0">
+      <div className="px-2.5 sm:px-4 py-1.5 sm:py-2 flex flex-col gap-1.5 min-[900px]:flex-row min-[900px]:items-center min-[900px]:justify-between">
+        {/* Row 1: Resources + Utility Buttons */}
+        <div className="flex items-center justify-between gap-2 min-w-0">
+          <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap min-w-0">
+            {/* Primary Resource: Lumen */}
+            <div
+              className="flex items-center gap-1.5 rounded-lg border border-lumen/30 bg-lumen-soft px-2.5 py-1 min-w-0"
+              title="Lumen (LM) — moeda principal sintetizada pela Copa a partir da Seiva"
+            >
+              <LumenIcon size={16} className="text-lumen shrink-0" />
+              <div className="flex items-baseline gap-1.5 min-w-0">
+                <span className="text-sm sm:text-[15px] font-extrabold text-ink tabular-nums truncate">
+                  {formatDecimal(lumen, notation)}
+                  <span className="text-[11px] font-bold text-lumen ml-1">
+                    {t('resources.lumenShort')}
+                  </span>
                 </span>
-                <span className="text-[11px] font-medium text-emerald-300/95 tabular-nums whitespace-nowrap">
+                <span className="rounded bg-sap/12 px-1.5 py-0.5 text-[11px] font-bold text-sap tabular-nums whitespace-nowrap">
                   {t('hud.lumenRate', { rate: formatDecimal(lumenPerSec, notation) })}
                 </span>
               </div>
             </div>
 
-            <button
-              type="button"
-              onClick={toggleMute}
-              aria-label={muted ? t('hud.unmute') : t('hud.mute')}
-              title={muted ? t('hud.unmute') : t('hud.mute')}
-              className="min-[900px]:hidden min-w-[40px] min-h-[40px] rounded-full border border-white/12 bg-white/5 hover:bg-white/12 text-sm flex items-center justify-center transition cursor-pointer shrink-0"
+            {/* Star Dew */}
+            <div
+              className="flex items-center gap-1 rounded-lg border border-dew/28 bg-dew-soft px-2 py-1 text-xs font-bold text-dew tabular-nums"
+              title="Orvalho Estelar (ORV) — condensado nas camadas altas da Copa para romper barreiras"
             >
-              {muted ? '🔇' : '🔊'}
-            </button>
-          </div>
+              <DewIcon size={14} className="shrink-0" />
+              <span>{formatDecimal(starDew, notation)}</span>
+              <span className="hidden sm:inline text-[10px] font-semibold opacity-80">
+                {t('resources.starDewShort')}
+              </span>
+            </div>
 
-          <div className="flex flex-wrap items-center gap-1.5 min-w-0">
-            {showCosmosPill && (
-              <button
-                type="button"
-                onClick={() => setActiveTab('planets')}
-                className="flex items-center gap-1 rounded-full border border-cosmic/45 bg-cosmic/15 px-2 py-0.5 text-[11px] font-semibold text-purple-100 tabular-nums cursor-pointer transition hover:bg-cosmic/25"
-                title={t(activePlanet.nameKey as TranslationKey)}
-              >
-                <span aria-hidden="true">{activePlanet.icon}</span>
-                <span>{formatDecimal(cos, notation)}</span>
-              </button>
-            )}
-
-            {endingReady && (
-              <button
-                type="button"
-                onClick={openEndingRitual}
-                className="flex items-center gap-1 rounded-full border border-amber-200 bg-gradient-to-r from-purple-500/40 to-amber-500/40 px-2 py-0.5 text-[11px] font-extrabold text-amber-100 cursor-pointer animate-pulse"
-              >
-                <span>✨ {t('ending.hudReady')}</span>
-              </button>
-            )}
-
+            {/* Ancestral Pollen */}
             {showPollenPill && (
               <button
                 type="button"
                 onClick={() => setActiveTab('mutations')}
-                className={`flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-semibold tabular-nums cursor-pointer transition ${
+                className={`flex items-center gap-1 rounded-lg border px-2 py-1 text-xs font-bold tabular-nums cursor-pointer transition ${
                   pollPreview.canPollinate
-                    ? 'border-pollen/75 bg-pollen/25 text-amber-100 animate-pulse'
-                    : 'border-pollen/35 bg-pollen/10 text-pollen'
+                    ? 'border-pollen bg-pollen text-white shadow-sm'
+                    : 'border-pollen/30 bg-pollen-soft text-pollen hover:bg-[#F5DFCE]'
                 }`}
                 title={t('pollination.title')}
               >
-                <span aria-hidden="true">🍂</span>
+                <PollenIcon size={14} className="shrink-0" />
                 <span>{formatDecimal(pollen, notation)}</span>
                 {pollPreview.canPollinate && (
-                  <span className="text-[10px] font-bold text-amber-200">
+                  <span className="text-[10px] font-extrabold opacity-95">
                     +{formatDecimal(pollPreview.pollenGain, notation)}
                   </span>
                 )}
               </button>
             )}
 
-            <div className="flex items-center gap-1 rounded-full border border-dew/30 bg-dew/10 px-2 py-0.5 text-[11px] font-semibold text-dew tabular-nums">
-              <span aria-hidden="true">💧</span>
-              <span>{formatDecimal(starDew, notation)}</span>
-              <span className="hidden sm:inline text-[10px] opacity-80">
-                {t('resources.starDewShort')}
-              </span>
-            </div>
+            {/* Cosmic Essence & Active Planet */}
+            {showCosmosPill && (
+              <button
+                type="button"
+                onClick={() => setActiveTab('planets')}
+                className="flex items-center gap-1 rounded-lg border border-cosmic/30 bg-cosmic-soft px-2 py-1 text-xs font-bold text-cosmic tabular-nums cursor-pointer transition hover:bg-[#E2DBF4]"
+                title={t(activePlanet.nameKey as TranslationKey)}
+              >
+                <PlanetEmblem id={activePlanet.id} size={14} className="shrink-0" />
+                <span>{formatDecimal(cos, notation)}</span>
+              </button>
+            )}
 
+            {/* True Ending Ready CTA */}
+            {endingReady && (
+              <button
+                type="button"
+                onClick={openEndingRitual}
+                className="flex items-center gap-1 rounded-lg game-btn-gold px-2.5 py-1 text-[11px] font-extrabold cursor-pointer"
+              >
+                <SparkleIcon size={13} />
+                <span>{t('ending.hudReady')}</span>
+              </button>
+            )}
+          </div>
+
+          {/* Mobile utility buttons */}
+          <div className="flex items-center gap-1 min-[900px]:hidden shrink-0">
+            <button
+              type="button"
+              onClick={() => setHelpOpen((v) => !v)}
+              aria-label="Como jogar"
+              title="Como jogar"
+              className={`min-w-[34px] min-h-[34px] rounded-lg border flex items-center justify-center transition cursor-pointer ${
+                helpOpen
+                  ? 'border-sap bg-sap-soft text-sap'
+                  : 'border-line bg-parchment text-ink-muted hover:text-ink'
+              }`}
+            >
+              <HelpIcon size={16} />
+            </button>
             <button
               type="button"
               onClick={toggleMute}
               aria-label={muted ? t('hud.unmute') : t('hud.mute')}
               title={muted ? t('hud.unmute') : t('hud.mute')}
-              className="hidden min-[900px]:flex min-w-[34px] min-h-[34px] rounded-full border border-white/12 bg-white/5 hover:bg-white/12 text-sm items-center justify-center transition cursor-pointer shrink-0"
+              className="min-w-[34px] min-h-[34px] rounded-lg border border-line bg-parchment text-ink-muted hover:text-ink flex items-center justify-center transition cursor-pointer"
             >
-              {muted ? '🔇' : '🔊'}
+              {muted ? <SoundOffIcon size={16} /> : <SoundOnIcon size={16} />}
             </button>
           </div>
         </div>
 
-        {/* Line 2 (mobile) / Inline badge (desktop): Bottleneck or Harmonic Resonance */}
-        <button
-          type="button"
-          onClick={() => requestCameraJump('bottleneck')}
-          className={`w-full min-[900px]:w-auto min-[900px]:max-w-[360px] rounded-full border px-2.5 py-1 text-[11px] font-semibold flex items-center justify-center gap-1.5 transition cursor-pointer hover:brightness-110 ${statusTone}`}
-        >
-          <span aria-hidden="true">{flow.isHarmonicResonance ? '✨' : '⚡'}</span>
-          <span className="truncate">{statusLabel}</span>
-        </button>
+        {/* Row 2 (mobile) / Right side (desktop): Bottleneck Status + Help + Sound */}
+        <div className="flex items-center gap-1.5 min-w-0">
+          <button
+            type="button"
+            onClick={() => {
+              requestCameraJump('bottleneck');
+              if (flow.bottleneck === 'roots') {
+                setActiveTab('tree');
+              }
+            }}
+            className={`flex-1 min-[900px]:flex-initial min-[900px]:max-w-[340px] rounded-lg border px-2.5 py-1 text-[11px] font-bold flex items-center justify-center gap-1.5 transition cursor-pointer ${statusTone}`}
+            title="Clique para focar a câmera no setor indicado"
+          >
+            {flow.isHarmonicResonance ? (
+              <ResonanceIcon size={14} className="shrink-0" />
+            ) : (
+              <BottleneckIcon size={14} className="shrink-0" />
+            )}
+            <span className="truncate">{statusLabel}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setHelpOpen((v) => !v)}
+            aria-label="Como jogar"
+            title="Como jogar"
+            className={`hidden min-[900px]:flex min-w-[34px] min-h-[34px] rounded-lg border items-center justify-center transition cursor-pointer shrink-0 ${
+              helpOpen
+                ? 'border-sap bg-sap-soft text-sap'
+                : 'border-line bg-parchment text-ink-muted hover:text-ink hover:bg-well'
+            }`}
+          >
+            <HelpIcon size={16} />
+          </button>
+
+          <button
+            type="button"
+            onClick={toggleMute}
+            aria-label={muted ? t('hud.unmute') : t('hud.mute')}
+            title={muted ? t('hud.unmute') : t('hud.mute')}
+            className="hidden min-[900px]:flex min-w-[34px] min-h-[34px] rounded-lg border border-line bg-parchment text-ink-muted hover:text-ink hover:bg-well items-center justify-center transition cursor-pointer shrink-0"
+          >
+            {muted ? <SoundOffIcon size={16} /> : <SoundOnIcon size={16} />}
+          </button>
+        </div>
       </div>
+
+      {/* Crisp inline "Como Jogar" Quick Guide Popover */}
+      {helpOpen && (
+        <div className="absolute right-3 top-full mt-2 z-50 w-[min(360px,calc(100vw-24px))] game-card-elevated rounded-xl p-4 space-y-2.5 text-ink">
+          <div className="flex items-center justify-between gap-2 border-b border-line pb-2">
+            <h2 className="text-xs font-extrabold uppercase tracking-wider text-sap">
+              Guia Rápido — Como Funciona
+            </h2>
+            <button
+              type="button"
+              onClick={() => setHelpOpen(false)}
+              className="w-7 h-7 rounded-md border border-line bg-parchment hover:bg-well flex items-center justify-center text-ink-muted cursor-pointer"
+              aria-label="Fechar guia"
+            >
+              <CloseIcon size={14} />
+            </button>
+          </div>
+          <ol className="space-y-2 text-xs text-ink-muted leading-relaxed">
+            <li>
+              <strong className="text-ink">1. Cadeia Viva:</strong> As{' '}
+              <strong className="text-sap">Raízes</strong> extraem Seiva do solo, o{' '}
+              <strong className="text-dew">Tronco</strong> bombeia para cima e a{' '}
+              <strong className="text-lumen">Copa</strong> converte em <strong>Lumen (LM)</strong>.
+            </li>
+            <li>
+              <strong className="text-ink">2. Elimine o Gargalo:</strong> O setor com menor taxa/s
+              limita toda a árvore. Equilibrar as 3 taxas ativa a{' '}
+              <strong className="text-lumen">Ressonância Harmônica (+20% LM)</strong>.
+            </li>
+            <li>
+              <strong className="text-ink">3. Interaja com o Mundo:</strong> Clique nas Raízes,
+              Tronco ou Copa (ou aperte <kbd className="px-1 py-0.5 rounded bg-well text-ink font-mono text-[10px]">Espaço</kbd>)
+              para pulsar manualmente. Arraste ou use o scroll para subir aos céus e cavar fundo!
+            </li>
+          </ol>
+        </div>
+      )}
     </header>
   );
 }

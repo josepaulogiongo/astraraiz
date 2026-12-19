@@ -1,17 +1,47 @@
 @import "tailwindcss";
 
 @theme {
-  --color-cosmos: #090714;
-  --color-lumen: #FACC15;
-  --color-sap: #34D399;
-  --color-dew: #38BDF8;
-  --color-pollen: #FB923C;
-  --color-cosmic: #C084FC;
-  --color-alert: #F59E0B;
+  /* Core Botanical Parchment & Timber Palette */
+  --color-cosmos: #233229;
+  --color-parchment: #F3EEE4;
+  --color-card: #FCF9F2;
+  --color-well: #EAE2D3;
+  --color-line: #D8CDBB;
+  --color-line-strong: #C2B49D;
+  --color-ink: #241E18;
+  --color-ink-muted: #5F5446;
+  --color-ink-soft: #857968;
+
+  /* Game Resource & Sector Colors (High-Contrast Natural Tones) */
+  --color-lumen: #B87B14;
+  --color-lumen-bright: #E5A624;
+  --color-lumen-soft: #FBF1DA;
+
+  --color-sap: #296D4C;
+  --color-sap-bright: #3A8D63;
+  --color-sap-soft: #E3F2EA;
+
+  --color-dew: #1E6E9E;
+  --color-dew-bright: #3391C7;
+  --color-dew-soft: #E3F0F8;
+
+  --color-pollen: #B85020;
+  --color-pollen-bright: #D96B35;
+  --color-pollen-soft: #FAEBDF;
+
+  --color-cosmic: #54418C;
+  --color-cosmic-bright: #755FB8;
+  --color-cosmic-soft: #EDE9F8;
+
+  --color-alert: #BC5C12;
+  --color-alert-soft: #FDF0E0;
+
+  --color-danger: #B63832;
+  --color-danger-soft: #FBE9E8;
 }
 
 :root {
-  color-scheme: dark;
+  color-scheme: light;
 }
 
 html,
@@ -23,19 +53,132 @@ body,
   width: 100%;
   overflow: hidden;
   overscroll-behavior: none;
-  background-color: #090714;
-  color: #f8fafc;
-  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  background-color: #233229;
+  color: #241E18;
+  font-family: "Plus Jakarta Sans", "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+  -webkit-font-smoothing: antialiased;
   -webkit-tap-highlight-color: transparent;
+}
+
+.font-display {
+  font-family: Georgia, Cambria, "Times New Roman", Times, serif;
 }
 
 .tabular-nums {
   font-variant-numeric: tabular-nums;
 }
 
+/* Tactile game card & button surfaces */
+.game-card {
+  background-color: #FCF9F2;
+  border: 1px solid #D8CDBB;
+  box-shadow: 0 1px 2px rgba(36, 30, 24, 0.06);
+}
+
+.game-card-elevated {
+  background-color: #FCF9F2;
+  border: 1px solid #CFC2AD;
+  box-shadow: 0 4px 14px rgba(24, 20, 15, 0.14), 0 1px 2px rgba(24, 20, 15, 0.08);
+}
+
+.game-btn-primary {
+  background-color: #296D4C;
+  border: 1px solid #1E543A;
+  border-bottom-width: 3px;
+  color: #FFFFFF;
+  box-shadow: 0 1px 2px rgba(20, 48, 34, 0.18);
+  transition: background-color 120ms ease, transform 80ms ease, border-bottom-width 80ms ease;
+}
+
+.game-btn-primary:hover:not(:disabled) {
+  background-color: #2F7D57;
+}
+
+.game-btn-primary:active:not(:disabled) {
+  transform: translateY(1px);
+  border-bottom-width: 2px;
+}
+
+.game-btn-gold {
+  background-color: #C7881A;
+  border: 1px solid #96630D;
+  border-bottom-width: 3px;
+  color: #FFFFFF;
+  box-shadow: 0 1px 2px rgba(92, 60, 8, 0.22);
+  transition: background-color 120ms ease, transform 80ms ease, border-bottom-width 80ms ease;
+}
+
+.game-btn-gold:hover:not(:disabled) {
+  background-color: #D69624;
+}
+
+.game-btn-gold:active:not(:disabled) {
+  transform: translateY(1px);
+  border-bottom-width: 2px;
+}
+
+.game-btn-pollen {
+  background-color: #B85020;
+  border: 1px solid #8A3914;
+  border-bottom-width: 3px;
+  color: #FFFFFF;
+  box-shadow: 0 1px 2px rgba(84, 34, 12, 0.2);
+  transition: background-color 120ms ease, transform 80ms ease, border-bottom-width 80ms ease;
+}
+
+.game-btn-pollen:hover:not(:disabled) {
+  background-color: #CA5C28;
+}
+
+.game-btn-pollen:active:not(:disabled) {
+  transform: translateY(1px);
+  border-bottom-width: 2px;
+}
+
+.game-btn-cosmic {
+  background-color: #54418C;
+  border: 1px solid #3D2D6A;
+  border-bottom-width: 3px;
+  color: #FFFFFF;
+  box-shadow: 0 1px 2px rgba(40, 28, 72, 0.22);
+  transition: background-color 120ms ease, transform 80ms ease, border-bottom-width 80ms ease;
+}
+
+.game-btn-cosmic:hover:not(:disabled) {
+  background-color: #634EA1;
+}
+
+.game-btn-cosmic:active:not(:disabled) {
+  transform: translateY(1px);
+  border-bottom-width: 2px;
+}
+
+.game-btn-secondary {
+  background-color: #F4EFE6;
+  border: 1px solid #CBBFA9;
+  border-bottom-width: 2px;
+  color: #2B241D;
+  transition: background-color 120ms ease, transform 80ms ease;
+}
+
+.game-btn-secondary:hover:not(:disabled) {
+  background-color: #EAE2D3;
+}
+
+.game-btn-secondary:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.game-btn-disabled {
+  background-color: #EFEAE0;
+  border: 1px solid #DDD4C4;
+  color: #9A8E7D;
+  cursor: not-allowed;
+}
+
 .astra-scroll {
   scrollbar-width: thin;
-  scrollbar-color: rgba(74, 222, 128, 0.35) rgba(15, 23, 42, 0.3);
+  scrollbar-color: #C7BAA4 #ECE5D8;
 }
 
 .astra-scroll::-webkit-scrollbar {
@@ -43,20 +186,20 @@ body,
 }
 
 .astra-scroll::-webkit-scrollbar-track {
-  background: rgba(15, 23, 42, 0.25);
+  background: #ECE5D8;
 }
 
 .astra-scroll::-webkit-scrollbar-thumb {
-  background: rgba(74, 222, 128, 0.32);
+  background: #C7BAA4;
   border-radius: 9999px;
 }
 
 .astra-scroll::-webkit-scrollbar-thumb:hover {
-  background: rgba(74, 222, 128, 0.52);
+  background: #A99A81;
 }
 
 .pb-safe {
-  padding-bottom: max(env(safe-area-inset-bottom, 0px), 0.5rem);
+  padding-bottom: max(env(safe-area-inset-bottom, 0px), 0.75rem);
 }
 
 .pt-safe {

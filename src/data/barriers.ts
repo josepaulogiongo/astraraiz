@@ -47,7 +47,7 @@ export const SOIL_BARRIERS: readonly SoilBarrierDefinition[] = [
     lumenCost: 8e8,
     starDewCost: 0,
     minRootRate: 150_000,
-    accentColor: '#22D3EE',
+    accentColor: '#1F838C',
   },
   {
     id: 2,
@@ -59,7 +59,7 @@ export const SOIL_BARRIERS: readonly SoilBarrierDefinition[] = [
     starDewCost: 5,
     minResonanceStreakSec: 60,
     altEffectiveRate: 2e9,
-    accentColor: '#38BDF8',
+    accentColor: '#1E73A6',
   },
   {
     id: 3,
@@ -71,7 +71,7 @@ export const SOIL_BARRIERS: readonly SoilBarrierDefinition[] = [
     starDewCost: 25,
     minTrunkLevel: 75,
     altTrunkRate: 5e14,
-    accentColor: '#FB923C',
+    accentColor: '#C4531E',
   },
   {
     id: 4,
@@ -82,7 +82,7 @@ export const SOIL_BARRIERS: readonly SoilBarrierDefinition[] = [
     lumenCost: 3e24,
     starDewCost: 90,
     requiresSymphonyOrRate: 5e19,
-    accentColor: '#C084FC',
+    accentColor: '#6F4CA8',
   },
   {
     id: 5,
@@ -94,7 +94,7 @@ export const SOIL_BARRIERS: readonly SoilBarrierDefinition[] = [
     starDewCost: 250,
     minMutations: 3,
     altEffectiveRate: 5e24,
-    accentColor: '#F472B6',
+    accentColor: '#9E436E',
   },
 ] as const;
 
@@ -107,7 +107,7 @@ export const SKY_BARRIERS: readonly SkyBarrierDefinition[] = [
     lumenCost: 2.5e7,
     starDewCost: 0,
     minLumenPerSec: 300,
-    accentColor: '#FDE68A',
+    accentColor: '#B87B14',
   },
   {
     id: 2,
@@ -118,7 +118,7 @@ export const SKY_BARRIERS: readonly SkyBarrierDefinition[] = [
     starDewCost: 3,
     minTrunkRate: 1e5,
     minStarDew: 3,
-    accentColor: '#818CF8',
+    accentColor: '#4A5CA8',
   },
   {
     id: 3,
@@ -128,7 +128,7 @@ export const SKY_BARRIERS: readonly SkyBarrierDefinition[] = [
     lumenCost: 5e13,
     starDewCost: 15,
     requiresSymphonyOrLumenRate: 1e10,
-    accentColor: '#67E8F9',
+    accentColor: '#1F7D9E',
   },
   {
     id: 4,
@@ -140,7 +140,7 @@ export const SKY_BARRIERS: readonly SkyBarrierDefinition[] = [
     minMutations: 2,
     minCanopyLevel: 90,
     altLumenPerSec: 1e14,
-    accentColor: '#FBBF24',
+    accentColor: '#B87B14',
   },
   {
     id: 5,
@@ -151,7 +151,7 @@ export const SKY_BARRIERS: readonly SkyBarrierDefinition[] = [
     starDewCost: 180,
     requiresHarmonicAndRate: 1e17,
     altEffectiveRate: 1e18,
-    accentColor: '#F472B6',
+    accentColor: '#9E436E',
   },
 ] as const;
 

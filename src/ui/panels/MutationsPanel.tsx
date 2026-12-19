@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import {
   areMutationPrerequisitesMet,
   canBuyMutation,
@@ -19,6 +19,23 @@ import {
 } from '../../data/mutations';
 import { t, type TranslationKey } from '../../i18n';
 import { useGameStore } from '../../store/useGameStore';
+import {
+  AutomationIcon,
+  CanopyIcon,
+  CheckIcon,
+  GuardianIcon,
+  LockIcon,
+  PollenIcon,
+  RootIcon,
+  TrunkIcon,
+} from '../icons/GameIcons';
+
+function branchIcon(branch: MutationBranch, size = 15): ReactNode {
+  if (branch === 'roots') return <RootIcon size={size} />;
+  if (branch === 'xylem') return <TrunkIcon size={size} />;
+  if (branch === 'canopy') return <CanopyIcon size={size} />;
+  return <GuardianIcon size={size} />;
+}
 
 function MutationNodeCard({
   def,
@@ -46,71 +63,64 @@ function MutationNodeCard({
 
   return (
     <div
-      className={`rounded-2xl border p-3 space-y-2 transition ${
+      className={`rounded-xl border p-3 space-y-2 transition ${
         maxed
-          ? 'bg-white/[0.06]'
+          ? 'bg-card border-line shadow-xs'
           : prereqsMet
-            ? 'border-white/12 bg-white/[0.035]'
-            : 'border-dashed border-white/10 bg-slate-950/50 opacity-65'
+            ? 'game-card'
+            : 'border-dashed border-line-strong bg-parchment/80 opacity-75'
       }`}
       style={{
-        borderColor: maxed
-          ? `${accent}80`
-          : canBuy
-            ? `${accent}66`
-            : undefined,
+        borderLeftWidth: 4,
+        borderLeftColor: maxed || canBuy ? accent : '#C7BAA4',
       }}
     >
       <div className="flex items-start justify-between gap-2">
-        <div className="flex items-start gap-2.5 min-w-0">
-          <span className="text-lg leading-none mt-0.5 shrink-0" aria-hidden="true">
-            {def.icon}
-          </span>
-          <div className="min-w-0">
-            <div className="flex items-center gap-1.5 flex-wrap">
-              <span className="text-xs font-bold text-slate-100">
-                {t(def.nameKey as TranslationKey)}
-              </span>
-              <span
-                className="rounded px-1.5 py-0.5 text-[10px] font-bold tabular-nums"
-                style={{ backgroundColor: `${accent}22`, color: accent }}
-              >
-                {level}/{def.maxLevel}
-              </span>
-            </div>
-            <p className="text-[11px] text-slate-300 mt-0.5 leading-snug">
-              {t(def.descKey as TranslationKey)}
-            </p>
-            {!prereqsMet && reqNames && (
-              <p className="text-[10px] text-amber-300/85 mt-1">
-                🔒 {t('mutations.lockedReq', { names: reqNames })}
-              </p>
-            )}
+        <div className="min-w-0 flex-1">
+          <div className="flex items-center gap-1.5 flex-wrap">
+            <span className="text-xs font-bold text-ink">
+              {t(def.nameKey as TranslationKey)}
+            </span>
+            <span
+              className="rounded px-1.5 py-0.5 text-[10px] font-extrabold tabular-nums"
+              style={{ backgroundColor: `${accent}1A`, color: accent }}
+            >
+              {level}/{def.maxLevel}
+            </span>
           </div>
+          <p className="text-[11px] text-ink-muted mt-0.5 leading-snug">
+            {t(def.descKey as TranslationKey)}
+          </p>
+          {!prereqsMet && reqNames && (
+            <p className="text-[10.5px] font-semibold text-alert mt-1 flex items-center gap-1">
+              <LockIcon size={11} className="shrink-0" />
+              <span>{t('mutations.lockedReq', { names: reqNames })}</span>
+            </p>
+          )}
         </div>
       </div>
 
       {maxed ? (
         <div
-          className="w-full min-h-[38px] rounded-xl border px-3 flex items-center justify-center text-[11px] font-bold tracking-wider"
-          style={{ borderColor: `${accent}55`, backgroundColor: `${accent}18`, color: accent }}
+          className="w-full min-h-[36px] rounded-lg border px-3 flex items-center justify-center gap-1.5 text-[11px] font-extrabold tracking-wider"
+          style={{ borderColor: `${accent}45`, backgroundColor: `${accent}14`, color: accent }}
         >
-          ✓ {t('mutations.maxed')}
+          <CheckIcon size={13} />
+          <span>{t('mutations.maxed')}</span>
         </div>
       ) : (
         <button
           type="button"
           onClick={() => buyMutation(def.id)}
           disabled={!canBuy}
-          className={`w-full min-h-[46px] rounded-xl px-3.5 border flex items-center justify-between text-xs font-bold tabular-nums transition ${
-            canBuy
-              ? 'border-pollen/65 bg-pollen/20 hover:bg-pollen/30 text-white cursor-pointer'
-              : 'border-white/10 bg-white/5 text-slate-500 cursor-not-allowed'
+          className={`w-full min-h-[42px] rounded-xl px-3.5 flex items-center justify-between text-xs font-bold tabular-nums transition ${
+            canBuy ? 'game-btn-pollen cursor-pointer' : 'game-btn-disabled'
           }`}
         >
           <span>{t('mutations.buy')}</span>
-          <span className={canBuy ? 'text-amber-200' : 'text-slate-500'}>
-            🍂 {formatDecimal(cost, notation)} {t('resources.pollenShort')}
+          <span className="inline-flex items-center gap-1 font-extrabold">
+            <PollenIcon size={13} />
+            {formatDecimal(cost, notation)} {t('resources.pollenShort')}
           </span>
         </button>
       )}
@@ -142,26 +152,25 @@ export function MutationsPanel() {
     <div className="space-y-3">
       {/* Pollination Hero Card */}
       <div
-        className={`rounded-2xl border p-3.5 space-y-2.5 transition ${
-          preview.canPollinate
-            ? 'border-pollen/70 bg-gradient-to-br from-amber-950/60 to-orange-950/40 shadow-[0_0_24px_rgba(251,146,60,0.18)]'
-            : 'border-white/12 bg-slate-950/65'
+        className={`game-card rounded-xl p-3.5 space-y-2.5 border-l-4 border-l-pollen ${
+          preview.canPollinate ? 'bg-pollen-soft/60' : ''
         }`}
       >
         <div className="flex items-start justify-between gap-2">
           <div>
-            <h3 className="text-xs font-bold uppercase tracking-wider text-pollen">
-              🍂 {t('pollination.title')}
+            <h3 className="text-xs font-extrabold uppercase tracking-wider text-pollen flex items-center gap-1.5">
+              <PollenIcon size={14} />
+              <span>{t('pollination.title')}</span>
             </h3>
-            <p className="text-[11px] text-slate-300 mt-0.5 leading-snug">
+            <p className="text-[11px] text-ink-muted mt-0.5 leading-snug">
               {t('pollination.subtitle')}
             </p>
           </div>
           <div className="text-right shrink-0 tabular-nums">
-            <div className="text-sm font-bold text-amber-200">
+            <div className="text-sm font-extrabold text-pollen">
               {formatDecimal(game.meta.pollen, notation)} POL
             </div>
-            <div className="text-[10px] text-amber-300/80">
+            <div className="text-[10px] font-semibold text-ink-muted">
               {t('pollination.lifetimeBonus', { pct: passiveBonusPct })}
             </div>
           </div>
@@ -169,22 +178,22 @@ export function MutationsPanel() {
 
         <div className="space-y-1 tabular-nums">
           <div className="flex items-center justify-between text-[11px]">
-            <span className={preview.canPollinate ? 'font-bold text-amber-200' : 'text-slate-400'}>
+            <span className={preview.canPollinate ? 'font-bold text-pollen' : 'text-ink-muted'}>
               {preview.canPollinate
                 ? t('pollination.pendingGain', {
                     amount: formatDecimal(preview.pollenGain, notation),
                   })
                 : t('pollination.minRequirement')}
             </span>
-            <span className="text-slate-400 shrink-0 ml-2">{progressPct}%</span>
+            <span className="font-bold text-ink-muted shrink-0 ml-2">{progressPct}%</span>
           </div>
-          <div className="h-2 rounded-full bg-white/10 overflow-hidden">
+          <div className="h-2 rounded-full bg-well border border-line/60 overflow-hidden">
             <div
-              className="h-full rounded-full bg-gradient-to-r from-orange-400 to-yellow-300 transition-[width] duration-200"
+              className="h-full rounded-full bg-pollen-bright transition-[width] duration-200"
               style={{ width: `${progressPct}%` }}
             />
           </div>
-          <div className="text-[10px] text-slate-400">
+          <div className="text-[10.5px] text-ink-soft">
             {t('pollination.nextPollenAt', {
               amount: formatDecimal(preview.nextPollenLumenTarget, notation),
             })}
@@ -195,27 +204,31 @@ export function MutationsPanel() {
           type="button"
           onClick={() => setPollinateModalOpen(true)}
           disabled={!preview.canPollinate}
-          className={`w-full min-h-[48px] rounded-xl border text-xs font-bold transition ${
-            preview.canPollinate
-              ? 'border-amber-300/70 bg-pollen/30 hover:bg-pollen/40 text-white cursor-pointer'
-              : 'border-white/10 bg-white/5 text-slate-500 cursor-not-allowed'
+          className={`w-full min-h-[44px] rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition ${
+            preview.canPollinate ? 'game-btn-pollen cursor-pointer' : 'game-btn-disabled'
           }`}
         >
-          🍂 {t('pollination.action')}
-          {preview.canPollinate ? ` (+${formatDecimal(preview.pollenGain, notation)} POL)` : ''}
+          <PollenIcon size={14} />
+          <span>
+            {t('pollination.action')}
+            {preview.canPollinate ? ` (+${formatDecimal(preview.pollenGain, notation)} POL)` : ''}
+          </span>
         </button>
       </div>
 
       {/* Automation QoL Controls */}
       {(hasAutoBuyer || hasAutoBreak || hasAutoPollinate) && (
-        <div className="rounded-2xl border border-cosmic/40 bg-purple-950/30 p-3 space-y-2.5">
-          <div className="text-[11px] font-bold uppercase tracking-wider text-purple-200">
-            🤖 {t('mutations.automationTitle')}
+        <div className="game-card rounded-xl p-3 space-y-2.5 border-l-4 border-l-cosmic">
+          <div className="text-[11px] font-extrabold uppercase tracking-wider text-cosmic flex items-center gap-1.5">
+            <AutomationIcon size={14} />
+            <span>{t('mutations.automationTitle')}</span>
           </div>
 
           {hasAutoBuyer && (
             <div className="space-y-1.5">
-              <div className="text-[11px] text-slate-300">{t('mutations.autoBuyerLabel')}</div>
+              <div className="text-[11px] font-semibold text-ink-muted">
+                {t('mutations.autoBuyerLabel')}
+              </div>
               <div className="grid grid-cols-3 gap-1.5">
                 {(['off', 'bottleneck', 'cheapest'] as AutoBuyerMode[]).map((mode) => {
                   const active = game.meta.autoBuyerMode === mode;
@@ -224,10 +237,10 @@ export function MutationsPanel() {
                       key={mode}
                       type="button"
                       onClick={() => setAutoBuyerMode(mode)}
-                      className={`min-h-[40px] rounded-xl border px-1.5 text-[10px] font-semibold transition cursor-pointer ${
+                      className={`min-h-[36px] rounded-lg border px-1.5 text-[10.5px] font-bold transition cursor-pointer ${
                         active
-                          ? 'border-cosmic/70 bg-cosmic/25 text-white'
-                          : 'border-white/10 bg-white/5 text-slate-400 hover:bg-white/10'
+                          ? 'border-cosmic bg-cosmic-soft text-cosmic'
+                          : 'border-line bg-parchment text-ink-muted hover:text-ink'
                       }`}
                     >
                       {t(`mutations.autoBuyerModes.${mode}` as TranslationKey)}
@@ -239,26 +252,26 @@ export function MutationsPanel() {
           )}
 
           {hasAutoBreak && (
-            <label className="flex items-start justify-between gap-2 text-xs text-slate-200 cursor-pointer pt-1">
+            <label className="flex items-start justify-between gap-2 text-xs text-ink cursor-pointer pt-1">
               <div>
-                <div className="font-semibold">{t('mutations.autoBreakLabel')}</div>
-                <div className="text-[10px] text-slate-400">{t('mutations.autoBreakHint')}</div>
+                <div className="font-bold">{t('mutations.autoBreakLabel')}</div>
+                <div className="text-[10.5px] text-ink-muted">{t('mutations.autoBreakHint')}</div>
               </div>
               <input
                 type="checkbox"
                 checked={game.meta.autoBreakBarriersEnabled}
                 onChange={(e) => setAutoBreakBarriersEnabled(e.target.checked)}
-                className="w-5 h-5 mt-0.5 accent-purple-400 cursor-pointer shrink-0"
+                className="w-5 h-5 mt-0.5 accent-[#54418C] cursor-pointer shrink-0"
               />
             </label>
           )}
 
           {hasAutoPollinate && (
-            <div className="space-y-1.5 pt-1 border-t border-white/10">
-              <label className="flex items-start justify-between gap-2 text-xs text-slate-200 cursor-pointer">
+            <div className="space-y-1.5 pt-2 border-t border-line">
+              <label className="flex items-start justify-between gap-2 text-xs text-ink cursor-pointer">
                 <div>
-                  <div className="font-semibold">{t('planets.autoPollinateLabel')}</div>
-                  <div className="text-[10px] text-slate-400">
+                  <div className="font-bold">{t('planets.autoPollinateLabel')}</div>
+                  <div className="text-[10.5px] text-ink-muted">
                     {t('planets.autoPollinateHint', { mult: game.meta.autoPollinateMultiplier })}
                   </div>
                 </div>
@@ -266,7 +279,7 @@ export function MutationsPanel() {
                   type="checkbox"
                   checked={game.meta.autoPollinateEnabled}
                   onChange={(e) => setAutoPollinateConfig(e.target.checked)}
-                  className="w-5 h-5 mt-0.5 accent-amber-400 cursor-pointer shrink-0"
+                  className="w-5 h-5 mt-0.5 accent-[#B85020] cursor-pointer shrink-0"
                 />
               </label>
               <div className="grid grid-cols-4 gap-1">
@@ -275,10 +288,10 @@ export function MutationsPanel() {
                     key={mult}
                     type="button"
                     onClick={() => setAutoPollinateConfig(game.meta.autoPollinateEnabled, mult)}
-                    className={`min-h-[32px] rounded-lg border text-[10px] font-bold cursor-pointer ${
+                    className={`min-h-[32px] rounded-lg border text-[10.5px] font-bold cursor-pointer ${
                       game.meta.autoPollinateMultiplier === mult
-                        ? 'border-amber-300/70 bg-amber-500/25 text-amber-100'
-                        : 'border-white/10 bg-white/5 text-slate-400'
+                        ? 'border-pollen bg-pollen-soft text-pollen'
+                        : 'border-line bg-parchment text-ink-muted'
                     }`}
                   >
                     {mult}×
@@ -300,20 +313,23 @@ export function MutationsPanel() {
               key={b.id}
               type="button"
               onClick={() => setBranch(b.id)}
-              className={`min-h-[54px] rounded-xl border px-1.5 py-1 flex flex-col items-center justify-center gap-0.5 transition cursor-pointer ${
+              className={`min-h-[54px] rounded-xl border px-1.5 py-1.5 flex flex-col items-center justify-center gap-0.5 transition cursor-pointer ${
                 active
-                  ? 'bg-white/12 text-white'
-                  : 'border-white/10 bg-white/[0.03] text-slate-400 hover:bg-white/[0.07]'
+                  ? 'bg-card text-ink shadow-xs'
+                  : 'border-line bg-well/60 text-ink-muted hover:bg-card/70'
               }`}
-              style={{ borderColor: active ? `${b.accent}88` : undefined }}
+              style={{
+                borderColor: active ? b.accent : undefined,
+                color: active ? b.accent : undefined,
+              }}
             >
-              <span className="text-sm leading-none" aria-hidden="true">
-                {b.icon}
-              </span>
+              {branchIcon(b.id, 15)}
               <span className="text-[10px] font-bold truncate max-w-full">
                 {t(b.nameKey as TranslationKey)}
               </span>
-              <span className="text-[9px] tabular-nums opacity-80">{unlockedCount}/7</span>
+              <span className="text-[9px] font-bold tabular-nums opacity-75">
+                {unlockedCount}/7
+              </span>
             </button>
           );
         })}
@@ -321,12 +337,14 @@ export function MutationsPanel() {
 
       {/* Selected Branch Header */}
       <div className="px-1">
-        <div className="text-xs font-bold" style={{ color: branchMeta.accent }}>
-          {branchMeta.icon} {t(branchMeta.nameKey as TranslationKey)}
+        <div
+          className="text-xs font-extrabold flex items-center gap-1.5"
+          style={{ color: branchMeta.accent }}
+        >
+          {branchIcon(branchMeta.id, 14)}
+          <span>{t(branchMeta.nameKey as TranslationKey)}</span>
         </div>
-        <p className="text-[11px] text-slate-400">
-          {t(branchMeta.descKey as TranslationKey)}
-        </p>
+        <p className="text-[11px] text-ink-muted">{t(branchMeta.descKey as TranslationKey)}</p>
       </div>
 
       {/* Tier 1 -> Tier 4 Tree Nodes */}
@@ -337,10 +355,10 @@ export function MutationsPanel() {
           return (
             <div key={tier} className="space-y-2">
               <div className="flex items-center gap-2 px-1">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                <span className="text-[10px] font-extrabold uppercase tracking-wider text-ink-soft">
                   {t('mutations.tier', { tier })}
                 </span>
-                <span className="h-px flex-1 bg-white/10" />
+                <span className="h-px flex-1 bg-line" />
               </div>
               {tierNodes.map((node) => (
                 <MutationNodeCard key={node.id} def={node} accent={branchMeta.accent} />

@@ -12,7 +12,7 @@ export function BuyModeToggle() {
 
   return (
     <div
-      className="grid grid-cols-5 gap-1 p-1 rounded-xl bg-slate-950/70 border border-white/10"
+      className="grid grid-cols-5 gap-1 p-1 rounded-xl bg-well border border-line"
       role="group"
       aria-label="Modo de compra"
     >
@@ -24,12 +24,12 @@ export function BuyModeToggle() {
             key={mode}
             type="button"
             onClick={() => setBuyMode(mode)}
-            className={`min-h-[38px] rounded-lg px-1.5 text-xs font-semibold tabular-nums transition cursor-pointer ${
+            className={`min-h-[34px] rounded-lg px-1.5 text-xs font-bold tabular-nums transition cursor-pointer ${
               shiftHighlight
-                ? 'bg-lumen text-slate-950 shadow-[0_0_12px_rgba(250,204,21,0.45)]'
+                ? 'bg-lumen text-white shadow-xs'
                 : active
-                  ? 'bg-sap/25 text-sap border border-sap/45'
-                  : 'text-slate-300 hover:text-white hover:bg-white/5 border border-transparent'
+                  ? 'bg-card text-sap border border-line shadow-xs'
+                  : 'text-ink-muted hover:text-ink border border-transparent'
             }`}
           >
             {t(`buyModes.${mode}`)}

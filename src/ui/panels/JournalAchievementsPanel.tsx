@@ -8,6 +8,13 @@ import {
 import { JOURNAL_ENTRIES } from '../../data/journal';
 import { t, type TranslationKey } from '../../i18n';
 import { useGameStore } from '../../store/useGameStore';
+import {
+  CheckIcon,
+  ChevronDownIcon,
+  JournalIcon,
+  LockIcon,
+  TrophyIcon,
+} from '../icons/GameIcons';
 
 type SubView = 'achievements' | 'journal';
 
@@ -23,44 +30,48 @@ export function JournalAchievementsPanel() {
 
   const bonusMult = Decimal.pow(ACHIEVEMENT_BONUS_BASE, game.meta.achievements.length);
   const filteredAch =
-    category === 'all'
-      ? ACHIEVEMENTS
-      : ACHIEVEMENTS.filter((a) => a.category === category);
+    category === 'all' ? ACHIEVEMENTS : ACHIEVEMENTS.filter((a) => a.category === category);
 
   return (
     <div className="space-y-3">
       {/* Sub-view switcher */}
-      <div className="grid grid-cols-2 gap-1.5">
+      <div className="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-well border border-line">
         <button
           type="button"
           onClick={() => setSubView('achievements')}
-          className={`min-h-[42px] rounded-xl border text-xs font-bold transition cursor-pointer tabular-nums ${
+          className={`min-h-[38px] rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 transition cursor-pointer tabular-nums ${
             subView === 'achievements'
-              ? 'border-lumen/60 bg-lumen/18 text-lumen'
-              : 'border-white/10 bg-white/5 text-slate-400 hover:bg-white/10'
+              ? 'bg-card text-lumen border border-line shadow-xs'
+              : 'text-ink-muted hover:text-ink border border-transparent'
           }`}
         >
-          🏅 {t('journal.tabAchievements')} ({game.meta.achievements.length}/{ACHIEVEMENTS.length})
+          <TrophyIcon size={14} />
+          <span>
+            {t('journal.tabAchievements')} ({game.meta.achievements.length}/{ACHIEVEMENTS.length})
+          </span>
         </button>
         <button
           type="button"
           onClick={() => setSubView('journal')}
-          className={`min-h-[42px] rounded-xl border text-xs font-bold transition cursor-pointer tabular-nums ${
+          className={`min-h-[38px] rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 transition cursor-pointer tabular-nums ${
             subView === 'journal'
-              ? 'border-emerald-400/60 bg-emerald-500/18 text-emerald-200'
-              : 'border-white/10 bg-white/5 text-slate-400 hover:bg-white/10'
+              ? 'bg-card text-sap border border-line shadow-xs'
+              : 'text-ink-muted hover:text-ink border border-transparent'
           }`}
         >
-          📖 {t('journal.tabJournal')} ({game.meta.journalUnlocked.length}/{JOURNAL_ENTRIES.length})
+          <JournalIcon size={14} />
+          <span>
+            {t('journal.tabJournal')} ({game.meta.journalUnlocked.length}/{JOURNAL_ENTRIES.length})
+          </span>
         </button>
       </div>
 
       {subView === 'achievements' && (
         <div className="space-y-3">
-          <div className="rounded-2xl border border-lumen/35 bg-slate-950/60 p-3 space-y-1">
-            <div className="flex items-center justify-between text-xs font-bold text-lumen tabular-nums">
+          <div className="game-card rounded-xl p-3 space-y-1 border-l-4 border-l-lumen">
+            <div className="flex items-center justify-between text-xs font-extrabold text-ink tabular-nums">
               <span>{t('achievements.title')}</span>
-              <span>
+              <span className="text-lumen">
                 {t('achievements.bonusTotal', {
                   mult: formatDecimal(bonusMult, notation),
                   count: game.meta.achievements.length,
@@ -68,10 +79,10 @@ export function JournalAchievementsPanel() {
                 })}
               </span>
             </div>
-            <p className="text-[11px] text-slate-300">{t('achievements.subtitle')}</p>
+            <p className="text-[11px] text-ink-muted">{t('achievements.subtitle')}</p>
           </div>
 
-          {/* Category filter pills */}
+          {/* Category filter chips */}
           <div className="flex flex-wrap gap-1">
             {ACHIEVEMENT_CATEGORIES.map((cat) => {
               const active = category === cat.id;
@@ -80,13 +91,13 @@ export function JournalAchievementsPanel() {
                   key={cat.id}
                   type="button"
                   onClick={() => setCategory(cat.id)}
-                  className={`rounded-lg border px-2 py-1 text-[10px] font-semibold transition cursor-pointer ${
+                  className={`rounded-lg border px-2.5 py-1 text-[10.5px] font-bold transition cursor-pointer ${
                     active
-                      ? 'border-lumen/55 bg-lumen/20 text-white'
-                      : 'border-white/10 bg-white/5 text-slate-400 hover:text-slate-200'
+                      ? 'border-lumen bg-lumen-soft text-lumen'
+                      : 'border-line bg-card text-ink-muted hover:text-ink'
                   }`}
                 >
-                  {cat.icon} {t(cat.labelKey as TranslationKey)}
+                  {t(cat.labelKey as TranslationKey)}
                 </button>
               );
             })}
@@ -99,25 +110,26 @@ export function JournalAchievementsPanel() {
               return (
                 <div
                   key={ach.id}
-                  className={`rounded-2xl border p-3 flex items-start gap-2.5 transition ${
+                  className={`rounded-xl border p-3 flex items-start gap-2.5 transition ${
                     unlocked
-                      ? 'border-lumen/45 bg-lumen/[0.08]'
-                      : 'border-white/10 bg-slate-950/45 opacity-75'
+                      ? 'game-card border-lumen/40 bg-lumen-soft/35'
+                      : 'border-line bg-parchment/80 opacity-80'
                   }`}
                 >
                   <span
-                    className={`text-xl leading-none mt-0.5 shrink-0 ${
-                      unlocked ? '' : 'grayscale opacity-50'
+                    className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 mt-0.5 border ${
+                      unlocked
+                        ? 'border-lumen/45 bg-lumen-soft text-lumen'
+                        : 'border-line bg-well text-ink-soft'
                     }`}
-                    aria-hidden="true"
                   >
-                    {hideDetails ? '❓' : ach.icon}
+                    {unlocked ? <TrophyIcon size={16} /> : <LockIcon size={14} />}
                   </span>
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center justify-between gap-2">
                       <span
                         className={`text-xs font-bold ${
-                          unlocked ? 'text-amber-100' : 'text-slate-300'
+                          unlocked ? 'text-ink' : 'text-ink-muted'
                         }`}
                       >
                         {hideDetails
@@ -125,16 +137,17 @@ export function JournalAchievementsPanel() {
                           : t(ach.nameKey as TranslationKey)}
                       </span>
                       <span
-                        className={`rounded px-1.5 py-0.5 text-[9px] font-bold shrink-0 ${
+                        className={`rounded px-1.5 py-0.5 text-[9.5px] font-extrabold shrink-0 inline-flex items-center gap-0.5 ${
                           unlocked
-                            ? 'bg-emerald-500/25 text-emerald-200'
-                            : 'bg-white/8 text-slate-400'
+                            ? 'bg-sap-soft text-sap border border-sap/30'
+                            : 'bg-well text-ink-soft'
                         }`}
                       >
-                        {unlocked ? `+3% ✓` : '+3%'}
+                        {unlocked && <CheckIcon size={9} strokeWidth={3} />}
+                        <span>+3%</span>
                       </span>
                     </div>
-                    <p className="text-[11px] text-slate-400 mt-0.5 leading-snug">
+                    <p className="text-[11px] text-ink-muted mt-0.5 leading-snug">
                       {hideDetails
                         ? t('achievements.secretDesc')
                         : t(ach.descKey as TranslationKey)}
@@ -149,17 +162,17 @@ export function JournalAchievementsPanel() {
 
       {subView === 'journal' && (
         <div className="space-y-2.5">
-          <div className="rounded-2xl border border-emerald-400/30 bg-slate-950/60 p-3 space-y-1">
-            <div className="flex items-center justify-between text-xs font-bold text-emerald-200">
-              <span>{t('journal.title')}</span>
-              <span className="tabular-nums text-[11px]">
+          <div className="game-card rounded-xl p-3 space-y-1 border-l-4 border-l-sap">
+            <div className="flex items-center justify-between text-xs font-extrabold text-ink">
+              <span className="font-display text-sm">{t('journal.title')}</span>
+              <span className="tabular-nums text-[11px] text-sap font-bold">
                 {t('journal.progress', {
                   unlocked: game.meta.journalUnlocked.length,
                   total: JOURNAL_ENTRIES.length,
                 })}
               </span>
             </div>
-            <p className="text-[11px] text-slate-300">{t('journal.subtitle')}</p>
+            <p className="text-[11px] text-ink-muted">{t('journal.subtitle')}</p>
           </div>
 
           {JOURNAL_ENTRIES.map((entry) => {
@@ -170,55 +183,60 @@ export function JournalAchievementsPanel() {
             return (
               <div
                 key={entry.id}
-                className={`rounded-2xl border overflow-hidden transition ${
+                className={`rounded-xl border overflow-hidden transition ${
                   unlocked
-                    ? 'border-emerald-400/35 bg-white/[0.04]'
-                    : 'border-dashed border-white/10 bg-slate-950/45 opacity-70'
+                    ? 'game-card border-line-strong'
+                    : 'border-dashed border-line-strong bg-parchment/75 opacity-75'
                 }`}
               >
                 <button
                   type="button"
-                  onClick={() =>
-                    unlocked && setExpandedEntryId(expanded ? null : entry.id)
-                  }
+                  onClick={() => unlocked && setExpandedEntryId(expanded ? null : entry.id)}
                   disabled={!unlocked}
                   className={`w-full p-3 text-left flex items-center justify-between gap-2 ${
-                    unlocked ? 'cursor-pointer hover:bg-white/[0.03]' : 'cursor-default'
+                    unlocked ? 'cursor-pointer hover:bg-well/40' : 'cursor-default'
                   }`}
                 >
                   <div className="flex items-center gap-2.5 min-w-0">
-                    <span className="text-lg leading-none shrink-0" aria-hidden="true">
-                      {unlocked ? entry.icon : '🔒'}
+                    <span
+                      className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 border ${
+                        unlocked
+                          ? 'border-sap/35 bg-sap-soft text-sap'
+                          : 'border-line bg-well text-ink-soft'
+                      }`}
+                    >
+                      {unlocked ? <JournalIcon size={15} /> : <LockIcon size={14} />}
                     </span>
                     <div className="min-w-0">
-                      <div className="text-[10px] uppercase tracking-wider text-emerald-300/80">
+                      <div className="text-[10px] font-extrabold uppercase tracking-wider text-sap">
                         #{entry.order} · {t(entry.chapterKey as TranslationKey)}
                       </div>
-                      <div className="text-xs font-bold text-slate-100 truncate">
-                        {unlocked
-                          ? t(entry.titleKey as TranslationKey)
-                          : t('journal.locked')}
+                      <div className="font-display text-xs font-bold text-ink truncate">
+                        {unlocked ? t(entry.titleKey as TranslationKey) : t('journal.locked')}
                       </div>
                       {!unlocked && (
-                        <div className="text-[10px] text-slate-400 mt-0.5">
+                        <div className="text-[10.5px] text-ink-muted mt-0.5">
                           {t(entry.hintKey as TranslationKey)}
                         </div>
                       )}
                     </div>
                   </div>
                   {unlocked && (
-                    <span className="text-xs text-slate-400 shrink-0">
-                      {expanded ? '▲' : '▼'}
-                    </span>
+                    <ChevronDownIcon
+                      size={15}
+                      className={`text-ink-soft shrink-0 transition-transform ${
+                        expanded ? 'rotate-180' : ''
+                      }`}
+                    />
                   )}
                 </button>
 
                 {unlocked && expanded && (
-                  <div className="px-3.5 pb-3.5 pt-1 border-t border-white/8 space-y-2">
+                  <div className="px-4 pb-4 pt-2.5 border-t border-line bg-[#FAF5EA] space-y-2.5">
                     {body.split('\n\n').map((paragraph, idx) => (
                       <p
                         key={idx}
-                        className="text-xs text-slate-200/95 leading-relaxed font-serif italic"
+                        className="font-display text-[12.5px] text-ink/90 leading-relaxed italic"
                       >
                         {paragraph}
                       </p>

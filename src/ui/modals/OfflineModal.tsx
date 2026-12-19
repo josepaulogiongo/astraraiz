@@ -1,6 +1,7 @@
 import { formatDecimal } from '../../core';
 import { t } from '../../i18n';
 import { useGameStore } from '../../store/useGameStore';
+import { DewIcon, LumenIcon, MoonIcon, ResonanceIcon } from '../icons/GameIcons';
 
 function formatAwayDuration(sec: number): string {
   const safe = Math.max(0, Math.floor(sec));
@@ -31,61 +32,64 @@ export function OfflineModal() {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4 pt-safe pb-safe pl-safe pr-safe overflow-y-auto"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#181410]/65 p-4 pt-safe pb-safe pl-safe pr-safe overflow-y-auto"
       role="dialog"
       aria-modal="true"
       aria-label={t('offline.welcomeBack')}
     >
-      <div className="w-full max-w-sm my-auto max-h-[90dvh] overflow-y-auto astra-scroll rounded-3xl border border-emerald-400/45 bg-[#0c131d] shadow-2xl p-5 space-y-4">
-        <div className="text-center space-y-1">
-          <div className="text-3xl" aria-hidden="true">
-            🌙
+      <div className="w-full max-w-sm my-auto max-h-[90dvh] overflow-y-auto astra-scroll game-card-elevated rounded-2xl p-5 space-y-4">
+        <div className="text-center space-y-1.5">
+          <div className="w-11 h-11 rounded-xl bg-sap-soft border border-sap/30 text-sap flex items-center justify-center mx-auto">
+            <MoonIcon size={22} />
           </div>
-          <h2 className="text-lg font-bold text-white">{t('offline.welcomeBack')}</h2>
-          <div className="inline-flex items-center rounded-full border border-emerald-400/35 bg-emerald-500/15 px-2.5 py-0.5 text-[10px] font-semibold text-emerald-200">
+          <h2 className="font-display text-lg font-bold text-ink">{t('offline.welcomeBack')}</h2>
+          <div className="inline-flex items-center rounded-md border border-sap/30 bg-sap-soft px-2.5 py-0.5 text-[10px] font-bold text-sap">
             {t('offline.noAdsBadge')}
           </div>
         </div>
 
-        <div className="rounded-2xl border border-white/10 bg-white/[0.04] p-3.5 space-y-2.5 tabular-nums">
-          <div className="flex items-center justify-between text-xs text-slate-300">
+        <div className="rounded-xl border border-line bg-parchment p-3.5 space-y-2.5 tabular-nums">
+          <div className="flex items-center justify-between text-xs text-ink-muted">
             <span>{t('offline.awayFor', { duration: formatAwayDuration(report.clampedSec) })}</span>
-            <span className="text-emerald-300 font-semibold">
+            <span className="text-sap font-extrabold">
               {t('offline.efficiency', { pct: effPct })}
             </span>
           </div>
 
           {hitCap && (
-            <div className="text-[11px] text-amber-300 bg-amber-500/10 border border-amber-400/25 rounded-lg px-2.5 py-1">
+            <div className="text-[11px] font-semibold text-alert bg-alert-soft border border-alert/30 rounded-lg px-2.5 py-1.5">
               {t('offline.capReached', { hours: maxHours })}
             </div>
           )}
 
           <div className="grid grid-cols-2 gap-2 pt-1">
-            <div className="rounded-xl border border-lumen/35 bg-lumen/10 p-2.5 text-center">
-              <div className="text-[10px] uppercase text-amber-200/85">
-                {t('offline.lumenEarned')}
+            <div className="rounded-lg border border-lumen/30 bg-lumen-soft p-2.5 text-center">
+              <div className="text-[10px] font-bold uppercase text-lumen flex items-center justify-center gap-1">
+                <LumenIcon size={12} />
+                <span>{t('offline.lumenEarned')}</span>
               </div>
-              <div className="text-sm font-bold text-lumen mt-0.5">
+              <div className="text-sm font-extrabold text-ink mt-0.5">
                 +{formatDecimal(report.lumenGained, notation)} LM
               </div>
             </div>
-            <div className="rounded-xl border border-dew/35 bg-dew/10 p-2.5 text-center">
-              <div className="text-[10px] uppercase text-sky-200/85">
-                {t('offline.dewEarned')}
+            <div className="rounded-lg border border-dew/30 bg-dew-soft p-2.5 text-center">
+              <div className="text-[10px] font-bold uppercase text-dew flex items-center justify-center gap-1">
+                <DewIcon size={12} />
+                <span>{t('offline.dewEarned')}</span>
               </div>
-              <div className="text-sm font-bold text-dew mt-0.5">
+              <div className="text-sm font-extrabold text-ink mt-0.5">
                 +{formatDecimal(report.starDewGained, notation)} ORV
               </div>
             </div>
           </div>
 
           {report.wasHarmonicResonance ? (
-            <div className="text-[11px] text-lumen text-center font-semibold">
-              ✨ {t('offline.harmonicActive')}
+            <div className="text-[11px] text-lumen text-center font-bold flex items-center justify-center gap-1">
+              <ResonanceIcon size={13} />
+              <span>{t('offline.harmonicActive')}</span>
             </div>
           ) : (
-            <div className="text-[11px] text-slate-400 text-center">
+            <div className="text-[11px] text-ink-muted text-center">
               {t('offline.bottleneckLabel', { sector: t(`sectors.${report.bottleneck}`) })}
             </div>
           )}
@@ -94,7 +98,7 @@ export function OfflineModal() {
         <button
           type="button"
           onClick={dismissOfflineModal}
-          className="w-full min-h-[50px] rounded-xl border border-emerald-400/65 bg-emerald-500/25 hover:bg-emerald-500/35 text-sm font-bold text-white cursor-pointer transition"
+          className="w-full min-h-[46px] rounded-xl game-btn-primary text-sm font-bold cursor-pointer"
         >
           {t('offline.collect')}
         </button>

@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { soundEngine } from '../../audio/SoundEngine';
 import { CameraController } from '../../render/CameraController';
 import { hitTestTree } from '../../render/HitTesting';
@@ -17,6 +17,7 @@ interface TreeCanvasViewProps {
 export function TreeCanvasView({ viewportOffsetY }: TreeCanvasViewProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const cameraRef = useRef<CameraController | null>(null);
+  const [hoverInteractive, setHoverInteractive] = useState(false);
 
   useEffect(() => {
     cameraRef.current?.setViewportOffsetY(viewportOffsetY);
@@ -66,6 +67,25 @@ export function TreeCanvasView({ viewportOffsetY }: TreeCanvasViewProps) {
         current.pulseTrunk();
       }
     });
+
+    // Subtle pointer hover affordance on desktop
+    const onPointerMove = (ev: PointerEvent) => {
+      if (ev.pointerType !== 'mouse') return;
+      const rect = canvas.getBoundingClientRect();
+      const worldX = ev.clientX - rect.left - rect.width * 0.5;
+      const worldY = camera.screenToWorldY(ev.clientY - rect.top, rect.height);
+      const target = hitTestTree(worldX, worldY, useGameStore.getState().game);
+      renderer.setHoveredTarget(target);
+      setHoverInteractive(Boolean(target));
+    };
+
+    const onPointerLeave = () => {
+      renderer.setHoveredTarget(null);
+      setHoverInteractive(false);
+    };
+
+    canvas.addEventListener('pointermove', onPointerMove);
+    canvas.addEventListener('pointerleave', onPointerLeave);
 
     const unsubVisual = subscribeVisualEvents((ev) => renderer.handleVisualEvent(ev));
     const unsubJump = subscribeCameraJumps((worldY) => {
@@ -126,11 +146,12 @@ export function TreeCanvasView({ viewportOffsetY }: TreeCanvasViewProps) {
     window.addEventListener('keyup', onKeyUp);
     window.addEventListener('blur', onBlur);
 
-    // Sync initial zone once
     store.setCameraZone('trunk');
     renderer.start();
 
     return () => {
+      canvas.removeEventListener('pointermove', onPointerMove);
+      canvas.removeEventListener('pointerleave', onPointerLeave);
       window.removeEventListener('keydown', onKeyDown);
       window.removeEventListener('keyup', onKeyUp);
       window.removeEventListener('blur', onBlur);
@@ -145,7 +166,9 @@ export function TreeCanvasView({ viewportOffsetY }: TreeCanvasViewProps) {
   return (
     <canvas
       ref={canvasRef}
-      className="w-full h-full block touch-none select-none cursor-grab active:cursor-grabbing"
+      className={`w-full h-full block touch-none select-none ${
+        hoverInteractive ? 'cursor-pointer active:cursor-grabbing' : 'cursor-grab active:cursor-grabbing'
+      }`}
       aria-label="Cena interativa da Árvore-Mundo AstraRaiz"
     />
   );

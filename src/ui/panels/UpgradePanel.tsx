@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import {
   canTriggerTrueEnding,
   formatDecimal,
@@ -20,16 +20,63 @@ import { BarrierCard } from '../components/BarrierCard';
 import { BuyModeToggle } from '../components/BuyModeToggle';
 import { MilestoneBar } from '../components/MilestoneBar';
 import { usePwaInstall } from '../hooks/usePwaInstall';
+import {
+  ArrowRightIcon,
+  CanopyIcon,
+  CheckIcon,
+  ChevronDownIcon,
+  CosmosIcon,
+  GuardianIcon,
+  JournalIcon,
+  LockIcon,
+  PollenIcon,
+  PulseIcon,
+  ResonanceIcon,
+  RootIcon,
+  SaveIcon,
+  SettingsIcon,
+  SmartphoneIcon,
+  SparkleIcon,
+  TreeIcon,
+  TrunkIcon,
+} from '../icons/GameIcons';
 import { GuardiansPanel } from './GuardiansPanel';
 import { JournalAchievementsPanel } from './JournalAchievementsPanel';
 import { MutationsPanel } from './MutationsPanel';
 import { PlanetsPanel } from './PlanetsPanel';
+
+function ToggleSwitch({
+  checked,
+  onChange,
+}: {
+  checked: boolean;
+  onChange: (next: boolean) => void;
+}) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={checked}
+      onClick={() => onChange(!checked)}
+      className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border transition-colors ${
+        checked ? 'bg-sap border-[#1E523A]' : 'bg-well border-line-strong'
+      }`}
+    >
+      <span
+        className={`pointer-events-none inline-block h-4.5 w-4.5 transform rounded-full bg-card shadow-xs transition-transform mt-[2px] ${
+          checked ? 'translate-x-[21px]' : 'translate-x-[2px]'
+        }`}
+      />
+    </button>
+  );
+}
 
 function FlowDiagnosticBar() {
   const flow = useGameStore((s) => s.flow);
   const rawSapBuffer = useGameStore((s) => s.game.run.rawSapBuffer);
   const canopySapBuffer = useGameStore((s) => s.game.run.canopySapBuffer);
   const notation = useGameStore((s) => s.game.settings.notation);
+  const requestCameraJump = useGameStore((s) => s.requestCameraJump);
 
   const subPct = flow.subBufferCap.gt(0)
     ? Math.min(100, Math.round(rawSapBuffer.div(flow.subBufferCap).toNumber() * 100))
@@ -39,70 +86,108 @@ function FlowDiagnosticBar() {
     : 0;
   const harmonicBonusPct = Math.round(flow.harmonicMultiplier.sub(1).mul(100).toNumber());
 
-  const boxClass = (sector: 'roots' | 'trunk' | 'canopy') => {
+  const stepStyle = (sector: 'roots' | 'trunk' | 'canopy') => {
     const isBottleneck = !flow.isHarmonicResonance && flow.bottleneck === sector;
     if (flow.isHarmonicResonance) {
-      return 'border-lumen/45 bg-lumen/10 text-lumen';
+      return 'border-lumen/55 bg-lumen-soft text-ink';
     }
     if (isBottleneck) {
-      if (sector === 'trunk') return 'border-alert/65 bg-alert/15 text-amber-200';
-      if (sector === 'canopy') return 'border-dew/65 bg-dew/15 text-sky-200';
-      return 'border-sap/65 bg-sap/15 text-emerald-200';
+      if (sector === 'trunk') return 'border-alert bg-alert-soft text-ink ring-1 ring-alert/35';
+      if (sector === 'canopy') return 'border-dew bg-dew-soft text-ink ring-1 ring-dew/35';
+      return 'border-sap bg-sap-soft text-ink ring-1 ring-sap/35';
     }
-    return 'border-white/10 bg-white/5 text-slate-200';
+    return 'border-line bg-parchment/70 text-ink hover:bg-well/70';
   };
 
   return (
-    <div className="rounded-2xl border border-white/10 bg-slate-950/60 p-3 space-y-2.5">
-      <div className="flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-        <span>{t('panel.flowChain')}</span>
+    <div className="game-card rounded-xl p-3 space-y-2.5">
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-[11px] font-extrabold uppercase tracking-wider text-ink-muted">
+          {t('panel.flowChain')}
+        </span>
         {flow.isHarmonicResonance ? (
-          <span className="text-lumen normal-case tracking-normal">
-            ✨ {t('bottleneck.harmonicBonus', { bonus: harmonicBonusPct })}
+          <span className="inline-flex items-center gap-1 rounded-md bg-lumen-soft border border-lumen/35 px-2 py-0.5 text-[10px] font-extrabold text-lumen">
+            <ResonanceIcon size={12} />
+            {t('bottleneck.harmonicBonus', { bonus: harmonicBonusPct })}
           </span>
         ) : (
-          <span className="text-alert normal-case tracking-normal">
+          <span className="inline-flex items-center gap-1 rounded-md bg-alert-soft border border-alert/35 px-2 py-0.5 text-[10px] font-extrabold text-alert">
             {t('panel.bottleneckBadge')}: {t(`sectors.${flow.bottleneck}`)}
           </span>
         )}
       </div>
 
-      <div className="grid grid-cols-3 gap-1.5 text-center tabular-nums">
-        <div className={`rounded-xl border px-2 py-2 ${boxClass('roots')}`}>
-          <div className="text-[10px] uppercase opacity-80">{t('sectors.roots')}</div>
-          <div className="text-xs font-bold mt-0.5">{formatDecimal(flow.rootRate, notation)}/s</div>
-        </div>
-        <div className={`rounded-xl border px-2 py-2 ${boxClass('trunk')}`}>
-          <div className="text-[10px] uppercase opacity-80">{t('sectors.trunk')}</div>
-          <div className="text-xs font-bold mt-0.5">{formatDecimal(flow.trunkRate, notation)}/s</div>
-        </div>
-        <div className={`rounded-xl border px-2 py-2 ${boxClass('canopy')}`}>
-          <div className="text-[10px] uppercase opacity-80">{t('sectors.canopy')}</div>
-          <div className="text-xs font-bold mt-0.5">{formatDecimal(flow.canopyRate, notation)}/s</div>
-        </div>
+      {/* Clear 3-Step Visual Pipeline with connecting arrows */}
+      <div className="grid grid-cols-[1fr_auto_1fr_auto_1fr] items-center gap-1 text-center tabular-nums">
+        <button
+          type="button"
+          onClick={() => requestCameraJump('roots')}
+          className={`rounded-lg border px-1.5 py-2 transition cursor-pointer ${stepStyle('roots')}`}
+          title="1. Raízes extraem Seiva do solo"
+        >
+          <div className="flex items-center justify-center gap-1 text-[10px] font-bold uppercase text-sap">
+            <RootIcon size={11} />
+            <span>{t('sectors.roots')}</span>
+          </div>
+          <div className="text-xs font-extrabold mt-0.5">{formatDecimal(flow.rootRate, notation)}/s</div>
+          <div className="text-[9px] text-ink-muted mt-0.5">Extrai Seiva</div>
+        </button>
+
+        <ArrowRightIcon size={12} className="text-ink-soft shrink-0" />
+
+        <button
+          type="button"
+          onClick={() => requestCameraJump('trunk')}
+          className={`rounded-lg border px-1.5 py-2 transition cursor-pointer ${stepStyle('trunk')}`}
+          title="2. Tronco bombeia Seiva até a Copa"
+        >
+          <div className="flex items-center justify-center gap-1 text-[10px] font-bold uppercase text-dew">
+            <TrunkIcon size={11} />
+            <span>{t('sectors.trunk')}</span>
+          </div>
+          <div className="text-xs font-extrabold mt-0.5">{formatDecimal(flow.trunkRate, notation)}/s</div>
+          <div className="text-[9px] text-ink-muted mt-0.5">Bombeia</div>
+        </button>
+
+        <ArrowRightIcon size={12} className="text-ink-soft shrink-0" />
+
+        <button
+          type="button"
+          onClick={() => requestCameraJump('canopy')}
+          className={`rounded-lg border px-1.5 py-2 transition cursor-pointer ${stepStyle('canopy')}`}
+          title="3. Copa converte Seiva em Lumen"
+        >
+          <div className="flex items-center justify-center gap-1 text-[10px] font-bold uppercase text-lumen">
+            <CanopyIcon size={11} />
+            <span>{t('sectors.canopy')}</span>
+          </div>
+          <div className="text-xs font-extrabold mt-0.5">{formatDecimal(flow.canopyRate, notation)}/s</div>
+          <div className="text-[9px] text-ink-muted mt-0.5">Gera Lumen</div>
+        </button>
       </div>
 
-      <div className="grid grid-cols-2 gap-2 text-[11px] tabular-nums">
+      {/* Clear Sap Storage Gauges */}
+      <div className="grid grid-cols-2 gap-2.5 text-[11px] tabular-nums pt-0.5">
         <div className="space-y-1">
-          <div className="flex justify-between text-slate-300">
-            <span>{t('hud.sapBuffer')}</span>
-            <span>{formatDecimal(rawSapBuffer, notation)}</span>
+          <div className="flex justify-between text-ink-muted">
+            <span className="font-medium">Seiva no Solo</span>
+            <span className="font-bold text-ink">{formatDecimal(rawSapBuffer, notation)}</span>
           </div>
-          <div className="h-1.5 rounded-full bg-white/10 overflow-hidden">
+          <div className="h-1.5 rounded-full bg-well border border-line/60 overflow-hidden">
             <div
-              className="h-full rounded-full bg-emerald-400 transition-[width] duration-150"
+              className="h-full rounded-full bg-sap transition-[width] duration-150"
               style={{ width: `${subPct}%` }}
             />
           </div>
         </div>
         <div className="space-y-1">
-          <div className="flex justify-between text-slate-300">
-            <span>{t('hud.canopyBuffer')}</span>
-            <span>{formatDecimal(canopySapBuffer, notation)}</span>
+          <div className="flex justify-between text-ink-muted">
+            <span className="font-medium">Seiva na Copa</span>
+            <span className="font-bold text-ink">{formatDecimal(canopySapBuffer, notation)}</span>
           </div>
-          <div className="h-1.5 rounded-full bg-white/10 overflow-hidden">
+          <div className="h-1.5 rounded-full bg-well border border-line/60 overflow-hidden">
             <div
-              className="h-full rounded-full bg-sky-400 transition-[width] duration-150"
+              className="h-full rounded-full bg-dew transition-[width] duration-150"
               style={{ width: `${canopyPct}%` }}
             />
           </div>
@@ -129,69 +214,71 @@ function TrunkUpgradeCard() {
 
   return (
     <div
-      className={`rounded-2xl border p-3.5 space-y-2.5 transition ${
-        isBottleneck
-          ? 'border-alert/65 bg-alert/10 shadow-[0_0_18px_rgba(245,158,11,0.16)]'
-          : 'border-white/10 bg-white/[0.04]'
+      className={`game-card rounded-xl p-3.5 space-y-2.5 transition ${
+        isBottleneck ? 'border-alert ring-1 ring-alert/35 bg-[#FFFBF5]' : ''
       }`}
     >
       <div className="flex items-start justify-between gap-2">
         <button
           type="button"
           onClick={() => requestCameraJump('trunk')}
-          className="text-left min-w-0 cursor-pointer"
+          className="text-left min-w-0 cursor-pointer group"
         >
-          <div className="flex items-center gap-2">
-            <span className="text-sm font-bold text-slate-100">{t('panel.trunkTitle')}</span>
-            <span className="rounded-md bg-sap/15 px-1.5 py-0.5 text-[11px] font-semibold text-sap tabular-nums">
+          <div className="flex items-center gap-1.5 flex-wrap">
+            <span className="w-6 h-6 rounded-md bg-dew-soft text-dew flex items-center justify-center shrink-0">
+              <TrunkIcon size={14} />
+            </span>
+            <span className="text-sm font-bold text-ink group-hover:text-sap transition">
+              {t('panel.trunkTitle')}
+            </span>
+            <span className="rounded-md bg-well border border-line px-1.5 py-0.5 text-[10px] font-extrabold text-ink tabular-nums">
               {t('actions.level', { level: game.run.trunkLevel })}
             </span>
             {isBottleneck && (
-              <span className="rounded-md bg-alert/25 px-1.5 py-0.5 text-[10px] font-bold text-amber-200 uppercase">
+              <span className="rounded-md bg-alert-soft border border-alert/40 px-1.5 py-0.5 text-[10px] font-extrabold text-alert uppercase">
                 {t('panel.bottleneckBadge')}
               </span>
             )}
           </div>
-          <p className="text-xs text-slate-400 mt-0.5">{t('panel.trunkDesc')}</p>
+          <p className="text-xs text-ink-muted mt-1">{t('panel.trunkDesc')}</p>
         </button>
 
         <div className="text-right shrink-0 tabular-nums">
-          <div className="text-xs font-bold text-dew">
+          <div className="text-xs font-extrabold text-dew">
             {formatDecimal(flow.trunkRate, notation)}/s
           </div>
+          <div className="text-[10px] text-ink-soft">vazão</div>
         </div>
       </div>
 
-      <MilestoneBar level={game.run.trunkLevel} accentClass={isBottleneck ? 'bg-alert' : 'bg-sap'} />
+      <MilestoneBar level={game.run.trunkLevel} accentClass={isBottleneck ? 'bg-alert' : 'bg-dew'} />
 
       <div className="flex gap-2">
         <button
           type="button"
           onClick={pulseTrunk}
           disabled={!canPulse}
-          className={`min-h-[48px] px-3 rounded-xl border text-xs font-semibold transition shrink-0 ${
-            canPulse
-              ? 'border-dew/40 bg-dew/15 text-dew hover:bg-dew/25 cursor-pointer'
-              : 'border-white/10 bg-white/5 text-slate-500 cursor-not-allowed'
+          title={canPulse ? 'Bombeia Seiva do solo para a Copa agora' : 'Aguardando Seiva no solo'}
+          className={`min-h-[44px] px-3 rounded-xl text-xs font-bold flex items-center gap-1.5 shrink-0 ${
+            canPulse ? 'game-btn-secondary cursor-pointer' : 'game-btn-disabled'
           }`}
         >
-          {t('actions.pulse')}
+          <PulseIcon size={14} />
+          <span>{t('actions.pulse')}</span>
         </button>
 
         <button
           type="button"
           onClick={upgradeTrunk}
           disabled={!preview.canAfford}
-          className={`flex-1 min-h-[48px] rounded-xl px-3.5 text-left flex items-center justify-between gap-2 border transition tabular-nums ${
-            preview.canAfford
-              ? 'border-sap/55 bg-sap/20 hover:bg-sap/30 text-white cursor-pointer'
-              : 'border-white/10 bg-white/5 text-slate-400 cursor-not-allowed'
+          className={`flex-1 min-h-[44px] rounded-xl px-3.5 text-left flex items-center justify-between gap-2 tabular-nums ${
+            preview.canAfford ? 'game-btn-primary cursor-pointer' : 'game-btn-disabled'
           }`}
         >
           <span className="text-xs font-bold">
             {t('actions.upgrade')} +{preview.count > 0 ? preview.count : 1}
           </span>
-          <span className={`text-xs font-bold ${preview.canAfford ? 'text-lumen' : 'text-slate-400'}`}>
+          <span className="text-xs font-extrabold">
             {formatDecimal(preview.count > 0 ? preview.totalCost : preview.nextSingleCost, notation)} LM
           </span>
         </button>
@@ -224,89 +311,92 @@ function CanopyUpgradeCard({ showTierUpgrade }: { showTierUpgrade: boolean }) {
   return (
     <div className="space-y-2.5">
       <div
-        className={`rounded-2xl border p-3.5 space-y-2.5 transition ${
-          isBottleneck
-            ? 'border-dew/65 bg-dew/12 shadow-[0_0_18px_rgba(56,189,248,0.16)]'
-            : 'border-white/10 bg-white/[0.04]'
+        className={`game-card rounded-xl p-3.5 space-y-2.5 transition ${
+          isBottleneck ? 'border-dew ring-1 ring-dew/35 bg-[#F7FBFE]' : ''
         }`}
       >
         <div className="flex items-start justify-between gap-2">
           <button
             type="button"
             onClick={() => requestCameraJump('canopy')}
-            className="text-left min-w-0 cursor-pointer"
+            className="text-left min-w-0 cursor-pointer group"
           >
-            <div className="flex items-center gap-2 flex-wrap">
-              <span className="text-sm font-bold text-slate-100">{t('panel.canopyTitle')}</span>
-              <span className="rounded-md bg-lumen/15 px-1.5 py-0.5 text-[11px] font-semibold text-lumen tabular-nums">
+            <div className="flex items-center gap-1.5 flex-wrap">
+              <span className="w-6 h-6 rounded-md bg-lumen-soft text-lumen flex items-center justify-center shrink-0">
+                <CanopyIcon size={14} />
+              </span>
+              <span className="text-sm font-bold text-ink group-hover:text-lumen transition">
+                {t('panel.canopyTitle')}
+              </span>
+              <span className="rounded-md bg-well border border-line px-1.5 py-0.5 text-[10px] font-extrabold text-ink tabular-nums">
                 {t('actions.level', { level: game.run.canopyLevel })}
               </span>
               {isBottleneck && (
-                <span className="rounded-md bg-dew/25 px-1.5 py-0.5 text-[10px] font-bold text-sky-200 uppercase">
+                <span className="rounded-md bg-dew-soft border border-dew/40 px-1.5 py-0.5 text-[10px] font-extrabold text-dew uppercase">
                   {t('panel.bottleneckBadge')}
                 </span>
               )}
             </div>
-            <p className="text-xs text-slate-400 mt-0.5">
+            <p className="text-xs text-ink-muted mt-1">
               {t('panel.canopyTierUnlocked', {
                 tier: t(currentTierMeta.nameKey),
                 altitude: currentTierMeta.altitudeLabel,
               })}
             </p>
-            <p className="text-[11px] text-amber-200/80 mt-0.5">
+            <p className="text-[11px] font-semibold text-lumen mt-0.5">
               {t(currentTierMeta.bonusKey)}
             </p>
           </button>
 
           <div className="text-right shrink-0 tabular-nums">
-            <div className="text-xs font-bold text-lumen">
+            <div className="text-xs font-extrabold text-lumen">
               {formatDecimal(flow.canopyRate, notation)}/s
             </div>
+            <div className="text-[10px] text-ink-soft">conversão</div>
           </div>
         </div>
 
-        <MilestoneBar level={game.run.canopyLevel} accentClass={isBottleneck ? 'bg-dew' : 'bg-lumen'} />
+        <MilestoneBar
+          level={game.run.canopyLevel}
+          accentClass={isBottleneck ? 'bg-dew' : 'bg-lumen-bright'}
+        />
 
         <div className="flex gap-2">
           <button
             type="button"
             onClick={pulseCanopy}
             disabled={!canPulse}
-            className={`min-h-[48px] px-3 rounded-xl border text-xs font-semibold transition shrink-0 ${
-              canPulse
-                ? 'border-lumen/45 bg-lumen/15 text-lumen hover:bg-lumen/25 cursor-pointer'
-                : 'border-white/10 bg-white/5 text-slate-500 cursor-not-allowed'
+            title={canPulse ? 'Converte Seiva da Copa em Lumen agora' : 'Aguardando Seiva na Copa'}
+            className={`min-h-[44px] px-3 rounded-xl text-xs font-bold flex items-center gap-1.5 shrink-0 ${
+              canPulse ? 'game-btn-secondary cursor-pointer' : 'game-btn-disabled'
             }`}
           >
-            {t('actions.pulse')}
+            <PulseIcon size={14} />
+            <span>{t('actions.pulse')}</span>
           </button>
 
           <button
             type="button"
             onClick={upgradeCanopy}
             disabled={!preview.canAfford}
-            className={`flex-1 min-h-[48px] rounded-xl px-3.5 text-left flex items-center justify-between gap-2 border transition tabular-nums ${
-              preview.canAfford
-                ? 'border-lumen/55 bg-lumen/20 hover:bg-lumen/30 text-white cursor-pointer'
-                : 'border-white/10 bg-white/5 text-slate-400 cursor-not-allowed'
+            className={`flex-1 min-h-[44px] rounded-xl px-3.5 text-left flex items-center justify-between gap-2 tabular-nums ${
+              preview.canAfford ? 'game-btn-gold cursor-pointer' : 'game-btn-disabled'
             }`}
           >
             <span className="text-xs font-bold">
               {t('actions.upgrade')} +{preview.count > 0 ? preview.count : 1}
             </span>
-            <span className={`text-xs font-bold ${preview.canAfford ? 'text-lumen' : 'text-slate-400'}`}>
+            <span className="text-xs font-extrabold">
               {formatDecimal(preview.count > 0 ? preview.totalCost : preview.nextSingleCost, notation)} LM
             </span>
           </button>
         </div>
       </div>
 
-      {showTierUpgrade && nextSkyBarrier && (
-        <BarrierCard kind="sky" id={nextSkyBarrier.id} />
-      )}
+      {showTierUpgrade && nextSkyBarrier && <BarrierCard kind="sky" id={nextSkyBarrier.id} />}
 
       {showTierUpgrade && game.run.canopyTier >= MAX_CANOPY_TIER && (
-        <div className="rounded-xl border border-amber-300/35 bg-purple-950/35 px-3 py-2.5 text-xs text-amber-200">
+        <div className="rounded-xl border border-lumen/35 bg-lumen-soft px-3 py-2.5 text-xs font-semibold text-lumen">
           {t('panel.allCanopyComplete')}
         </div>
       )}
@@ -344,18 +434,21 @@ function RootNodeCard({ rootId }: { rootId: number }) {
     const canAfford = prevUnlocked && !barrierBlocked && game.run.lumen.gte(unlockCost);
 
     return (
-      <div className="rounded-2xl border border-dashed border-white/15 bg-slate-950/45 p-3 space-y-2">
+      <div className="rounded-xl border border-dashed border-line-strong bg-parchment/80 p-3 space-y-2">
         <div className="flex items-center justify-between gap-2">
-          <div>
-            <div className="text-xs font-semibold text-slate-300">
-              #{rootId} · {t(meta.nameKey)}
+          <div className="min-w-0">
+            <div className="text-xs font-bold text-ink flex items-center gap-1.5">
+              <LockIcon size={12} className="text-ink-soft shrink-0" />
+              <span className="truncate">
+                #{rootId} · {t(meta.nameKey)}
+              </span>
             </div>
-            <div className="text-[11px] text-slate-500">
-              {t(biome.nameKey)} · {meta.depthMeters}m
+            <div className="text-[11px] text-ink-muted mt-0.5">
+              {t(biome.nameKey)} · {meta.depthMeters}m de profundidade
             </div>
           </div>
-          <span className="text-[10px] font-semibold uppercase px-1.5 py-0.5 rounded bg-white/5 text-slate-400">
-            {t('actions.unlock')}
+          <span className="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-well text-ink-muted shrink-0">
+            Nova Raiz
           </span>
         </div>
 
@@ -363,10 +456,8 @@ function RootNodeCard({ rootId }: { rootId: number }) {
           type="button"
           onClick={() => unlockRoot(rootId)}
           disabled={!canAfford}
-          className={`w-full min-h-[48px] rounded-xl px-3.5 border flex items-center justify-between text-xs font-bold tabular-nums transition ${
-            canAfford
-              ? 'border-emerald-400/60 bg-emerald-500/20 hover:bg-emerald-500/30 text-white cursor-pointer'
-              : 'border-white/10 bg-white/5 text-slate-500 cursor-not-allowed'
+          className={`w-full min-h-[42px] rounded-xl px-3.5 flex items-center justify-between text-xs font-bold tabular-nums ${
+            canAfford ? 'game-btn-primary cursor-pointer' : 'game-btn-disabled'
           }`}
         >
           <span className="truncate pr-2">
@@ -376,7 +467,7 @@ function RootNodeCard({ rootId }: { rootId: number }) {
                 ? t('actions.unlock')
                 : t('panel.nextNodeLocked')}
           </span>
-          <span className="shrink-0">{formatDecimal(unlockCost, notation)} LM</span>
+          <span className="shrink-0 font-extrabold">{formatDecimal(unlockCost, notation)} LM</span>
         </button>
       </div>
     );
@@ -390,65 +481,68 @@ function RootNodeCard({ rootId }: { rootId: number }) {
 
   return (
     <div
-      className="rounded-2xl border p-3 space-y-2 transition"
-      style={{
-        borderColor: isRootsBottleneck && rootId === 1 ? biome.accent : `${biome.accent}40`,
-        backgroundColor: `${biome.bgBottom}66`,
-      }}
+      className={`game-card rounded-xl p-3 space-y-2 transition ${
+        isRootsBottleneck && rootId === 1 ? 'border-sap ring-1 ring-sap/30 bg-[#F7FBF8]' : ''
+      }`}
+      style={{ borderLeftWidth: 4, borderLeftColor: biome.accent }}
     >
       <div className="flex items-start justify-between gap-2">
         <button
           type="button"
           onClick={() => requestCameraJump({ rootId })}
-          className="text-left min-w-0 cursor-pointer"
+          className="text-left min-w-0 cursor-pointer group"
         >
           <div className="flex items-center gap-1.5 flex-wrap">
-            <span
-              className="w-2 h-2 rounded-full shrink-0"
-              style={{ backgroundColor: biome.accent }}
-            />
-            <span className="text-xs font-bold text-slate-100 truncate">
+            <span className="text-xs font-bold text-ink group-hover:text-sap transition truncate">
               #{rootId} · {t(meta.nameKey)}
             </span>
-            <span className="rounded bg-white/10 px-1.5 py-0.5 text-[10px] font-semibold text-slate-200 tabular-nums">
+            <span className="rounded bg-well border border-line px-1.5 py-0.5 text-[10px] font-extrabold text-ink tabular-nums">
               {t('actions.level', { level: node.level })}
             </span>
+            {isRootsBottleneck && rootId === 1 && (
+              <span className="rounded bg-sap-soft border border-sap/35 px-1.5 py-0.5 text-[9px] font-extrabold text-sap uppercase">
+                {t('panel.bottleneckBadge')}
+              </span>
+            )}
           </div>
-          <div className="text-[11px] text-slate-400 mt-0.5 tabular-nums">
+          <div className="text-[11px] text-ink-muted mt-0.5 tabular-nums">
             {meta.depthMeters}m · {t('panel.contribution', { pct })}
           </div>
         </button>
 
-        <div className="text-xs font-bold tabular-nums shrink-0" style={{ color: biome.accent }}>
-          {formatDecimal(nodeProd, notation)}/s
+        <div className="text-right shrink-0 tabular-nums">
+          <div className="text-xs font-extrabold" style={{ color: biome.accent }}>
+            {formatDecimal(nodeProd, notation)}/s
+          </div>
+          <div className="text-[10px] text-ink-soft">seiva</div>
         </div>
       </div>
 
-      <MilestoneBar level={node.level} accentClass="bg-emerald-400" />
+      <MilestoneBar level={node.level} accentClass="bg-sap" />
 
       <div className="flex gap-2">
         <button
           type="button"
           onClick={() => pulseRoot(rootId)}
-          className="min-h-[48px] px-3 rounded-xl border border-white/20 bg-white/10 hover:bg-white/15 text-xs font-semibold text-slate-100 transition cursor-pointer shrink-0"
+          title="Extrai Seiva desta raiz imediatamente"
+          className="min-h-[42px] px-3 rounded-xl game-btn-secondary text-xs font-bold flex items-center gap-1.5 cursor-pointer shrink-0"
         >
-          {t('actions.pulse')}
+          <PulseIcon size={13} />
+          <span>{t('actions.pulse')}</span>
         </button>
 
         <button
           type="button"
           onClick={() => upgradeRoot(rootId)}
           disabled={!preview.canAfford}
-          className={`flex-1 min-h-[48px] rounded-xl px-3.5 border flex items-center justify-between gap-2 text-xs font-bold tabular-nums transition ${
-            preview.canAfford
-              ? 'border-emerald-400/55 bg-emerald-500/20 hover:bg-emerald-500/30 text-white cursor-pointer'
-              : 'border-white/10 bg-white/5 text-slate-400 cursor-not-allowed'
+          className={`flex-1 min-h-[42px] rounded-xl px-3.5 flex items-center justify-between gap-2 text-xs font-bold tabular-nums ${
+            preview.canAfford ? 'game-btn-primary cursor-pointer' : 'game-btn-disabled'
           }`}
         >
           <span>
             {t('actions.upgrade')} +{preview.count > 0 ? preview.count : 1}
           </span>
-          <span className={preview.canAfford ? 'text-lumen' : 'text-slate-400'}>
+          <span className="font-extrabold">
             {formatDecimal(preview.count > 0 ? preview.totalCost : preview.nextSingleCost, notation)} LM
           </span>
         </button>
@@ -477,80 +571,92 @@ function SettingsPanel({ onResetConfirm }: { onResetConfirm: () => void }) {
   };
 
   return (
-    <div className="space-y-4">
-      <div className="rounded-2xl border border-cyan-400/35 bg-cyan-950/20 p-3.5 space-y-2.5">
-        <div className="flex items-center justify-between gap-2">
-          <h3 className="text-xs font-bold uppercase tracking-wider text-cyan-200">
-            💾 {t('save.sectionTitle')}
+    <div className="space-y-3">
+      <div className="game-card rounded-xl p-3.5 space-y-2.5 border-l-4 border-l-dew">
+        <div className="flex items-center gap-2">
+          <SaveIcon size={15} className="text-dew" />
+          <h3 className="text-xs font-extrabold uppercase tracking-wider text-ink">
+            {t('save.sectionTitle')}
           </h3>
         </div>
-        <div className="text-[11px] text-slate-300 tabular-nums">
+        <div className="text-xs font-medium text-ink-muted tabular-nums">
           {lastSavedAt
             ? t('save.lastSaved', {
                 time: new Date(lastSavedAt).toLocaleTimeString('pt-BR'),
               })
             : t('save.notSavedYet')}
         </div>
-        <p className="text-[10px] text-slate-400">{t('save.autosaveHint')}</p>
-        <div className="grid grid-cols-2 gap-2">
+        <p className="text-[11px] text-ink-soft">{t('save.autosaveHint')}</p>
+        <div className="grid grid-cols-[auto_1fr] gap-2">
           <button
             type="button"
             onClick={() => void handleSaveNow()}
-            className="min-h-[42px] rounded-xl border border-white/15 bg-white/8 hover:bg-white/14 text-xs font-semibold text-white cursor-pointer transition"
+            className="min-h-[40px] px-3.5 rounded-xl game-btn-secondary text-xs font-bold cursor-pointer flex items-center justify-center gap-1.5 whitespace-nowrap"
           >
-            {justSaved ? `✓ ${t('save.savedToast')}` : t('save.saveNow')}
+            {justSaved ? (
+              <>
+                <CheckIcon size={14} className="text-sap" />
+                <span>{t('save.savedToast')}</span>
+              </>
+            ) : (
+              t('save.saveNow')
+            )}
           </button>
           <button
             type="button"
             onClick={() => setSaveTransferModalOpen(true)}
-            className="min-h-[42px] rounded-xl border border-cyan-400/55 bg-cyan-500/20 hover:bg-cyan-500/30 text-[11px] font-bold text-cyan-100 cursor-pointer transition"
+            className="min-h-[40px] px-3 rounded-xl game-btn-primary text-[11px] font-bold cursor-pointer whitespace-nowrap"
           >
             {t('save.openTransfer')}
           </button>
         </div>
       </div>
 
-      <div className="rounded-2xl border border-emerald-400/30 bg-emerald-950/20 p-3.5 space-y-2.5">
+      <div className="game-card rounded-xl p-3.5 space-y-2.5 border-l-4 border-l-sap">
         <div className="flex items-center justify-between gap-2 flex-wrap">
-          <h3 className="text-xs font-bold uppercase tracking-wider text-emerald-200">
-            📲 {t('pwa.title')}
-          </h3>
+          <div className="flex items-center gap-2">
+            <SmartphoneIcon size={15} className="text-sap" />
+            <h3 className="text-xs font-extrabold uppercase tracking-wider text-ink">
+              {t('pwa.title')}
+            </h3>
+          </div>
           <span
-            className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold ${
+            className={`rounded-md border px-2 py-0.5 text-[10px] font-bold ${
               pwa.isOnline
-                ? 'border-emerald-400/40 bg-emerald-500/15 text-emerald-200'
-                : 'border-amber-400/40 bg-amber-500/15 text-amber-200'
+                ? 'border-sap/35 bg-sap-soft text-sap'
+                : 'border-alert/35 bg-alert-soft text-alert'
             }`}
           >
             {pwa.isOnline ? t('pwa.statusOnline') : t('pwa.statusOffline')}
           </span>
         </div>
 
-        <p className="text-[11px] text-slate-300">
-          {pwa.swControlling ? `✓ ${t('pwa.offlineReady')}` : t('pwa.offlinePending')}
+        <p className="text-[11px] text-ink-muted">
+          {pwa.swControlling ? t('pwa.offlineReady') : t('pwa.offlinePending')}
         </p>
 
         {pwa.isInstalled ? (
-          <div className="rounded-xl border border-emerald-400/45 bg-emerald-500/15 px-3 py-2 text-xs font-bold text-emerald-200 text-center">
-            ✓ {t('pwa.installedBadge')}
+          <div className="rounded-lg border border-sap/30 bg-sap-soft px-3 py-2 text-xs font-bold text-sap text-center flex items-center justify-center gap-1.5">
+            <CheckIcon size={14} />
+            <span>{t('pwa.installedBadge')}</span>
           </div>
         ) : pwa.canPromptInstall ? (
           <button
             type="button"
             onClick={() => void pwa.promptInstall()}
-            className="w-full min-h-[44px] rounded-xl border border-emerald-400/60 bg-emerald-500/25 hover:bg-emerald-500/35 text-xs font-bold text-white cursor-pointer transition"
+            className="w-full min-h-[42px] rounded-xl game-btn-primary text-xs font-bold cursor-pointer"
           >
-            📲 {t('pwa.installBtn')}
+            {t('pwa.installBtn')}
           </button>
         ) : (
-          <p className="text-[10px] text-slate-400 leading-relaxed">
+          <p className="text-[11px] text-ink-soft leading-relaxed">
             {pwa.isIos ? t('pwa.iosHint') : t('pwa.browserHint')}
           </p>
         )}
       </div>
 
-      <div className="rounded-2xl border border-white/10 bg-white/[0.04] p-3.5 space-y-3">
-        <h3 className="text-xs font-bold uppercase tracking-wider text-slate-300">
+      <div className="game-card rounded-xl p-3.5 space-y-2.5">
+        <h3 className="text-xs font-extrabold uppercase tracking-wider text-ink-muted">
           {t('settings.notation')}
         </h3>
         <div className="grid grid-cols-3 gap-1.5">
@@ -559,10 +665,10 @@ function SettingsPanel({ onResetConfirm }: { onResetConfirm: () => void }) {
               key={mode}
               type="button"
               onClick={() => updateSettings({ notation: mode })}
-              className={`min-h-[40px] rounded-xl border px-2 text-[11px] font-semibold cursor-pointer transition ${
+              className={`min-h-[38px] rounded-lg border px-2 text-[11px] font-bold cursor-pointer transition ${
                 settings.notation === mode
-                  ? 'border-sap/55 bg-sap/20 text-sap'
-                  : 'border-white/10 bg-white/5 text-slate-300 hover:bg-white/10'
+                  ? 'border-sap bg-sap-soft text-sap'
+                  : 'border-line bg-parchment text-ink-muted hover:text-ink'
               }`}
             >
               {mode === 'short'
@@ -575,23 +681,21 @@ function SettingsPanel({ onResetConfirm }: { onResetConfirm: () => void }) {
         </div>
       </div>
 
-      <div className="rounded-2xl border border-white/10 bg-white/[0.04] p-3.5 space-y-3">
-        <h3 className="text-xs font-bold uppercase tracking-wider text-slate-300">
+      <div className="game-card rounded-xl p-3.5 space-y-3">
+        <h3 className="text-xs font-extrabold uppercase tracking-wider text-ink-muted">
           {t('settings.audio')}
         </h3>
-        <label className="flex items-center justify-between text-xs text-slate-200 cursor-pointer">
+        <div className="flex items-center justify-between text-xs font-medium text-ink">
           <span>{t('settings.muted')}</span>
-          <input
-            type="checkbox"
+          <ToggleSwitch
             checked={settings.muted}
-            onChange={(e) => updateSettings({ muted: e.target.checked })}
-            className="w-5 h-5 accent-emerald-400 cursor-pointer"
+            onChange={(next) => updateSettings({ muted: next })}
           />
-        </label>
+        </div>
         <div className="space-y-1">
-          <div className="flex justify-between text-xs text-slate-300 tabular-nums">
-            <span>{t('settings.sfxVolume')}</span>
-            <span>{Math.round(settings.sfxVolume * 100)}%</span>
+          <div className="flex justify-between text-xs text-ink-muted tabular-nums">
+            <span className="font-medium">{t('settings.sfxVolume')}</span>
+            <span className="font-bold text-ink">{Math.round(settings.sfxVolume * 100)}%</span>
           </div>
           <input
             type="range"
@@ -600,13 +704,13 @@ function SettingsPanel({ onResetConfirm }: { onResetConfirm: () => void }) {
             step={0.05}
             value={settings.sfxVolume}
             onChange={(e) => updateSettings({ sfxVolume: Number(e.target.value) })}
-            className="w-full accent-emerald-400 cursor-pointer"
+            className="w-full accent-[#296D4C] cursor-pointer"
           />
         </div>
         <div className="space-y-1">
-          <div className="flex justify-between text-xs text-slate-300 tabular-nums">
-            <span>{t('settings.ambientVolume')}</span>
-            <span>{Math.round(settings.ambientVolume * 100)}%</span>
+          <div className="flex justify-between text-xs text-ink-muted tabular-nums">
+            <span className="font-medium">{t('settings.ambientVolume')}</span>
+            <span className="font-bold text-ink">{Math.round(settings.ambientVolume * 100)}%</span>
           </div>
           <input
             type="range"
@@ -615,60 +719,71 @@ function SettingsPanel({ onResetConfirm }: { onResetConfirm: () => void }) {
             step={0.05}
             value={settings.ambientVolume}
             onChange={(e) => updateSettings({ ambientVolume: Number(e.target.value) })}
-            className="w-full accent-cyan-400 cursor-pointer"
+            className="w-full accent-[#1E6E9E] cursor-pointer"
           />
-          <p className="text-[10px] text-slate-400">{t('settings.ambientHint')}</p>
+          <p className="text-[11px] text-ink-soft">{t('settings.ambientHint')}</p>
         </div>
       </div>
 
-      <div className="rounded-2xl border border-white/10 bg-white/[0.04] p-3.5 space-y-3">
-        <h3 className="text-xs font-bold uppercase tracking-wider text-slate-300">
+      <div className="game-card rounded-xl p-3.5 space-y-3">
+        <h3 className="text-xs font-extrabold uppercase tracking-wider text-ink-muted">
           {t('settings.accessibility')}
         </h3>
-        <label className="flex items-center justify-between gap-2 text-xs text-slate-200 cursor-pointer">
+        <div className="flex items-center justify-between gap-2 text-xs font-medium text-ink">
           <span>{t('settings.reducedMotion')}</span>
-          <input
-            type="checkbox"
+          <ToggleSwitch
             checked={settings.reducedMotion}
-            onChange={(e) => updateSettings({ reducedMotion: e.target.checked })}
-            className="w-5 h-5 accent-emerald-400 cursor-pointer shrink-0"
+            onChange={(next) => updateSettings({ reducedMotion: next })}
           />
-        </label>
-        <label className="flex items-center justify-between gap-2 text-xs text-slate-200 cursor-pointer">
+        </div>
+        <div className="flex items-center justify-between gap-2 text-xs font-medium text-ink">
           <span>{t('settings.batterySaver')}</span>
-          <input
-            type="checkbox"
+          <ToggleSwitch
             checked={settings.batterySaver}
-            onChange={(e) => updateSettings({ batterySaver: e.target.checked })}
-            className="w-5 h-5 accent-emerald-400 cursor-pointer shrink-0"
+            onChange={(next) => updateSettings({ batterySaver: next })}
           />
-        </label>
+        </div>
       </div>
 
-      <div className="hidden min-[900px]:block rounded-2xl border border-white/10 bg-white/[0.04] p-3.5 space-y-2 text-xs text-slate-300">
-        <h3 className="text-xs font-bold uppercase tracking-wider text-slate-300">
+      <div className="hidden min-[900px]:block game-card rounded-xl p-3.5 space-y-2 text-xs text-ink-muted">
+        <h3 className="text-xs font-extrabold uppercase tracking-wider text-ink-muted">
           {t('settings.shortcutsTitle')}
         </h3>
-        <div className="flex justify-between"><span className="text-slate-400">W / S · ↑ / ↓</span><span>{t('settings.shortcutMove')}</span></div>
-        <div className="flex justify-between"><span className="text-slate-400">Espaço</span><span>{t('settings.shortcutPulse')}</span></div>
-        <div className="flex justify-between"><span className="text-slate-400">B</span><span>{t('settings.shortcutBottleneck')}</span></div>
-        <div className="flex justify-between"><span className="text-slate-400">1–7</span><span>{t('settings.shortcutTabs')}</span></div>
-        <div className="flex justify-between"><span className="text-slate-400">Shift</span><span>{t('settings.shortcutShift')}</span></div>
+        <div className="flex justify-between">
+          <span className="font-mono font-bold text-ink">W / S · ↑ / ↓</span>
+          <span>{t('settings.shortcutMove')}</span>
+        </div>
+        <div className="flex justify-between">
+          <span className="font-mono font-bold text-ink">Espaço</span>
+          <span>{t('settings.shortcutPulse')}</span>
+        </div>
+        <div className="flex justify-between">
+          <span className="font-mono font-bold text-ink">B</span>
+          <span>{t('settings.shortcutBottleneck')}</span>
+        </div>
+        <div className="flex justify-between">
+          <span className="font-mono font-bold text-ink">1–7</span>
+          <span>{t('settings.shortcutTabs')}</span>
+        </div>
+        <div className="flex justify-between">
+          <span className="font-mono font-bold text-ink">Shift</span>
+          <span>{t('settings.shortcutShift')}</span>
+        </div>
       </div>
 
       {debugEnabled && (
-        <div className="rounded-2xl border border-amber-400/45 bg-amber-950/25 p-3.5 space-y-2">
+        <div className="game-card rounded-xl border-l-4 border-l-lumen p-3.5 space-y-2">
           <div>
-            <h3 className="text-xs font-bold uppercase tracking-wider text-amber-200">
-              🧪 {t('debug.title')}
+            <h3 className="text-xs font-extrabold uppercase tracking-wider text-lumen">
+              {t('debug.title')}
             </h3>
-            <p className="text-[10px] text-amber-100/75 mt-0.5">{t('debug.subtitle')}</p>
+            <p className="text-[11px] text-ink-muted mt-0.5">{t('debug.subtitle')}</p>
           </div>
           <div className="grid grid-cols-1 gap-1.5">
             <button
               type="button"
               onClick={debugPrepareEnding}
-              className="min-h-[40px] rounded-xl border border-amber-300/50 bg-amber-500/20 hover:bg-amber-500/30 text-[11px] font-bold text-amber-100 cursor-pointer"
+              className="min-h-[38px] rounded-lg game-btn-secondary text-xs font-bold cursor-pointer"
             >
               {t('debug.prepareEnding')}
             </button>
@@ -678,14 +793,14 @@ function SettingsPanel({ onResetConfirm }: { onResetConfirm: () => void }) {
                 debugPrepareEnding();
                 openEndingRitual();
               }}
-              className="min-h-[40px] rounded-xl border border-pink-300/55 bg-pink-500/25 hover:bg-pink-500/35 text-[11px] font-bold text-white cursor-pointer"
+              className="min-h-[38px] rounded-lg game-btn-gold text-xs font-bold cursor-pointer"
             >
               {t('debug.openRitual')}
             </button>
             <button
               type="button"
               onClick={debugUnlockEndless}
-              className="min-h-[40px] rounded-xl border border-purple-300/55 bg-purple-500/25 hover:bg-purple-500/35 text-[11px] font-bold text-white cursor-pointer"
+              className="min-h-[38px] rounded-lg game-btn-cosmic text-xs font-bold cursor-pointer"
             >
               {t('debug.unlockEndless')}
             </button>
@@ -706,7 +821,7 @@ function ResetButton({ onConfirm }: { onConfirm: () => void }) {
       <button
         type="button"
         onClick={() => setConfirming(true)}
-        className="w-full min-h-[44px] rounded-xl border border-red-400/30 bg-red-500/10 hover:bg-red-500/20 text-xs font-semibold text-red-200 cursor-pointer transition"
+        className="w-full min-h-[42px] rounded-xl border border-danger/35 bg-danger-soft hover:bg-[#F7DCD9] text-xs font-bold text-danger cursor-pointer transition"
       >
         {t('settings.resetRun')}
       </button>
@@ -718,7 +833,7 @@ function ResetButton({ onConfirm }: { onConfirm: () => void }) {
       <button
         type="button"
         onClick={() => setConfirming(false)}
-        className="min-h-[44px] rounded-xl border border-white/15 bg-white/5 text-xs font-semibold text-slate-200 cursor-pointer"
+        className="min-h-[42px] rounded-xl game-btn-secondary text-xs font-bold cursor-pointer"
       >
         {t('settings.cancel')}
       </button>
@@ -728,7 +843,7 @@ function ResetButton({ onConfirm }: { onConfirm: () => void }) {
           onConfirm();
           setConfirming(false);
         }}
-        className="min-h-[44px] rounded-xl border border-red-400/60 bg-red-500/30 text-xs font-bold text-white cursor-pointer"
+        className="min-h-[42px] rounded-xl border border-[#8E2520] border-b-[3px] bg-danger hover:bg-[#C6423C] text-xs font-bold text-white cursor-pointer"
       >
         {t('settings.resetConfirm')}
       </button>
@@ -740,40 +855,50 @@ function CanopyBranchesAccordion({ canopyTier }: { canopyTier: number }) {
   const [expanded, setExpanded] = useState(false);
 
   return (
-    <div className="rounded-2xl border border-white/10 bg-slate-950/45 overflow-hidden">
+    <div className="game-card rounded-xl overflow-hidden">
       <button
         type="button"
         onClick={() => setExpanded((v) => !v)}
-        className="w-full px-3.5 py-2.5 flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-amber-200/90 hover:bg-white/[0.04] cursor-pointer"
+        className="w-full px-3.5 py-2.5 flex items-center justify-between text-[11px] font-extrabold uppercase tracking-wider text-ink-muted hover:bg-well/50 cursor-pointer transition"
       >
-        <span>✨ {t('panel.canopyBranchesTitle')} ({canopyTier}/{MAX_CANOPY_TIER})</span>
-        <span className="text-slate-400">{expanded ? '▲' : '▼'}</span>
+        <span className="flex items-center gap-1.5">
+          <SparkleIcon size={13} className="text-lumen" />
+          <span>
+            {t('panel.canopyBranchesTitle')} ({canopyTier}/{MAX_CANOPY_TIER})
+          </span>
+        </span>
+        <ChevronDownIcon
+          size={15}
+          className={`text-ink-soft transition-transform ${expanded ? 'rotate-180' : ''}`}
+        />
       </button>
       {expanded && (
-        <div className="p-3 pt-1 space-y-2 border-t border-white/8">
+        <div className="p-3 pt-2 space-y-2 border-t border-line bg-parchment/50">
           {CANOPY_TIERS.map((tier) => {
             const unlocked = canopyTier >= tier.id;
             return (
               <div
                 key={tier.id}
-                className={`rounded-xl border p-3 space-y-1.5 ${
+                className={`rounded-lg border p-2.5 space-y-1.5 ${
                   unlocked
-                    ? 'border-white/15 bg-white/[0.04]'
-                    : 'border-dashed border-white/10 bg-slate-950/40 opacity-65'
+                    ? 'border-line bg-card'
+                    : 'border-dashed border-line-strong bg-parchment opacity-70'
                 }`}
               >
                 <div className="flex items-center justify-between text-xs font-bold">
                   <span style={{ color: tier.glowColor }}>
                     {tier.id}. {t(tier.nameKey)}
                   </span>
-                  <span className="text-[10px] text-slate-400">{tier.altitudeLabel}</span>
+                  <span className="text-[10px] font-semibold text-ink-soft">
+                    {tier.altitudeLabel}
+                  </span>
                 </div>
-                <p className="text-[11px] text-slate-300">{t(tier.bonusKey)}</p>
+                <p className="text-[11px] text-ink-muted">{t(tier.bonusKey)}</p>
                 <div className="flex flex-wrap gap-1 pt-0.5">
                   {tier.branchKeys.map((bKey) => (
                     <span
                       key={bKey}
-                      className="rounded-md bg-white/8 px-2 py-0.5 text-[10px] text-slate-200"
+                      className="rounded bg-well border border-line/70 px-2 py-0.5 text-[10px] font-medium text-ink"
                     >
                       {t(bKey)}
                     </span>
@@ -806,35 +931,35 @@ export function UpgradePanel() {
   const tabs: Array<{
     id: typeof activeTab;
     label: string;
-    icon: string;
+    icon: ReactNode;
     badge?: string | number;
     badgeTone?: string;
   }> = [
-    { id: 'tree', label: t('tabs.tree'), icon: '🌳' },
-    { id: 'roots', label: t('tabs.roots'), icon: '🌱' },
-    { id: 'guardians', label: t('tabs.guardians'), icon: '🦋' },
+    { id: 'tree', label: t('tabs.tree'), icon: <TreeIcon size={15} /> },
+    { id: 'roots', label: t('tabs.roots'), icon: <RootIcon size={15} /> },
+    { id: 'guardians', label: t('tabs.guardians'), icon: <GuardianIcon size={15} /> },
     {
       id: 'mutations',
       label: t('tabs.mutations'),
-      icon: '🍂',
+      icon: <PollenIcon size={15} />,
       badge: canPollinate ? '!' : undefined,
-      badgeTone: 'bg-pollen text-slate-950',
+      badgeTone: 'bg-pollen text-white',
     },
     {
       id: 'planets',
       label: t('tabs.planets'),
-      icon: '🪐',
+      icon: <CosmosIcon size={15} />,
       badge: planetReady ? '!' : undefined,
-      badgeTone: 'bg-cosmic text-slate-950',
+      badgeTone: 'bg-cosmic text-white',
     },
     {
       id: 'journal',
       label: t('tabs.journal'),
-      icon: '📖',
+      icon: <JournalIcon size={15} />,
       badge: unreadJournalCount > 0 ? unreadJournalCount : undefined,
-      badgeTone: 'bg-emerald-400 text-slate-950',
+      badgeTone: 'bg-sap text-white',
     },
-    { id: 'settings', label: t('tabs.settings'), icon: '⚙️' },
+    { id: 'settings', label: t('tabs.settings'), icon: <SettingsIcon size={15} /> },
   ];
 
   let nextUnlockableId = MAX_ROOT_NODE;
@@ -848,7 +973,7 @@ export function UpgradePanel() {
   return (
     <div className="flex flex-col h-full min-h-0">
       <nav
-        className="grid grid-cols-7 gap-0.5 px-1.5 pt-1 pb-2 shrink-0"
+        className="grid grid-cols-7 gap-0.5 sm:gap-1 px-1.5 sm:px-2 pt-0.5 pb-2 border-b border-line shrink-0"
         aria-label="Seções do painel"
       >
         {tabs.map((tab) => {
@@ -863,20 +988,18 @@ export function UpgradePanel() {
                   setSheetSnap('medium');
                 }
               }}
-              className={`relative min-h-[44px] rounded-xl px-0.5 text-[9px] font-semibold flex flex-col items-center justify-center gap-0.5 border transition cursor-pointer ${
+              className={`relative min-h-[44px] rounded-lg px-0 text-[8.5px] sm:text-[9.5px] tracking-tight font-bold flex flex-col items-center justify-center gap-0.5 border transition cursor-pointer ${
                 active
-                  ? 'border-sap/50 bg-sap/18 text-white'
-                  : 'border-white/8 bg-white/[0.03] text-slate-400 hover:text-slate-200 hover:bg-white/[0.07]'
+                  ? 'border-sap/50 bg-card text-sap shadow-xs'
+                  : 'border-transparent bg-transparent text-ink-muted hover:text-ink hover:bg-well/70'
               }`}
             >
-              <span className="text-xs leading-none" aria-hidden="true">
-                {tab.icon}
-              </span>
-              <span className="truncate max-w-full">{tab.label}</span>
+              {tab.icon}
+              <span className="truncate max-w-full leading-tight">{tab.label}</span>
               {tab.badge !== undefined && (
                 <span
-                  className={`absolute -top-1 -right-0.5 min-w-[16px] h-[16px] px-1 rounded-full text-[9px] font-extrabold flex items-center justify-center ${
-                    tab.badgeTone ?? 'bg-amber-400 text-slate-950'
+                  className={`absolute -top-1 -right-0.5 min-w-[16px] h-[16px] px-1 rounded-full text-[9px] font-extrabold flex items-center justify-center shadow-xs ${
+                    tab.badgeTone ?? 'bg-lumen text-white'
                   }`}
                 >
                   {tab.badge}
@@ -888,24 +1011,26 @@ export function UpgradePanel() {
       </nav>
 
       {(activeTab === 'tree' || activeTab === 'roots') && (
-        <div className="px-3 pb-2.5 shrink-0">
+        <div className="px-3 pt-2.5 pb-2 shrink-0">
           <BuyModeToggle />
         </div>
       )}
 
-      <div className="flex-1 min-h-0 overflow-y-auto astra-scroll px-3 pb-safe space-y-3">
+      <div className="flex-1 min-h-0 overflow-y-auto astra-scroll px-3 pt-2 pb-safe space-y-3">
         {activeTab === 'tree' && (
           <>
             <FlowDiagnosticBar />
-            <TrunkUpgradeCard />
-            <CanopyUpgradeCard showTierUpgrade />
-            <CanopyBranchesAccordion canopyTier={canopyTier} />
+
+            {/* Natural Bottom-Up / Cause-Effect Order: 1. Roots -> 2. Trunk -> 3. Canopy */}
             <div className="space-y-2">
-              <div className="flex items-center justify-between px-1">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-300/90">
-                  {t('sectors.roots')} (1–{nextUnlockableId}/{MAX_ROOT_NODE})
+              <div className="flex items-center justify-between px-0.5">
+                <span className="text-[11px] font-extrabold uppercase tracking-wider text-sap flex items-center gap-1.5">
+                  <RootIcon size={13} />
+                  <span>
+                    1. {t('sectors.roots')} (1–{nextUnlockableId}/{MAX_ROOT_NODE})
+                  </span>
                 </span>
-                <span className="text-[10px] text-slate-400">{t('panel.tapToPulse')}</span>
+                <span className="text-[10px] font-medium text-ink-soft">Extração de Seiva</span>
               </div>
               {ROOT_NODES_META.filter((n) => n.id <= nextUnlockableId).map((n) => {
                 const barrier = getSoilBarrierForRoot(n.id);
@@ -916,6 +1041,29 @@ export function UpgradePanel() {
                   </div>
                 );
               })}
+            </div>
+
+            <div className="space-y-2">
+              <div className="flex items-center justify-between px-0.5">
+                <span className="text-[11px] font-extrabold uppercase tracking-wider text-dew flex items-center gap-1.5">
+                  <TrunkIcon size={13} />
+                  <span>2. {t('sectors.trunk')}</span>
+                </span>
+                <span className="text-[10px] font-medium text-ink-soft">Bombeamento</span>
+              </div>
+              <TrunkUpgradeCard />
+            </div>
+
+            <div className="space-y-2">
+              <div className="flex items-center justify-between px-0.5">
+                <span className="text-[11px] font-extrabold uppercase tracking-wider text-lumen flex items-center gap-1.5">
+                  <CanopyIcon size={13} />
+                  <span>3. {t('sectors.canopy')}</span>
+                </span>
+                <span className="text-[10px] font-medium text-ink-soft">Síntese de Lumen</span>
+              </div>
+              <CanopyUpgradeCard showTierUpgrade />
+              <CanopyBranchesAccordion canopyTier={canopyTier} />
             </div>
           </>
         )}
@@ -930,7 +1078,7 @@ export function UpgradePanel() {
                 <div key={biome.id} className="space-y-2 pt-1">
                   {barrierBefore && <BarrierCard kind="soil" id={barrierBefore.id} />}
                   <div
-                    className="px-1 text-[11px] font-bold uppercase tracking-wider"
+                    className="px-1 text-[11px] font-extrabold uppercase tracking-wider"
                     style={{ color: biome.accent }}
                   >
                     {biome.id}. {t(biome.nameKey)}
@@ -941,7 +1089,7 @@ export function UpgradePanel() {
                 </div>
               );
             })}
-            <div className="rounded-xl border border-emerald-400/20 bg-emerald-950/30 px-3 py-2.5 text-xs text-emerald-200/90">
+            <div className="rounded-xl border border-sap/25 bg-sap-soft px-3 py-2.5 text-xs font-semibold text-sap">
               {t('panel.allRootsComplete')}
             </div>
           </>

@@ -18,11 +18,11 @@ export function MilestoneBar({
 
   return (
     <div className="space-y-1">
-      <div className="flex items-center justify-between text-[11px] text-slate-300 tabular-nums">
-        <span>{t('actions.milestone', { target: next })}</span>
-        <span className="text-lumen/90 font-semibold">×{Math.round(stepFactor)}</span>
+      <div className="flex items-center justify-between text-[11px] text-ink-muted tabular-nums">
+        <span className="font-medium">{t('actions.milestone', { target: next })}</span>
+        <span className="text-lumen font-extrabold">×{Math.round(stepFactor)} bônus</span>
       </div>
-      <div className="h-1.5 w-full rounded-full bg-white/10 overflow-hidden">
+      <div className="h-2 w-full rounded-full bg-well border border-line/60 overflow-hidden">
         <div
           className={`h-full rounded-full transition-[width] duration-150 ${accentClass}`}
           style={{ width: `${Math.max(4, pct)}%` }}

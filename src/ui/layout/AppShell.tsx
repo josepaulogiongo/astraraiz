@@ -40,8 +40,8 @@ function useIsDesktop(): boolean {
 }
 
 const SHEET_HEIGHT_VH: Record<SheetSnap, number> = {
-  collapsed: 14,
-  medium: 42,
+  collapsed: 13,
+  medium: 39,
   expanded: 74,
 };
 
@@ -78,9 +78,9 @@ export function AppShell() {
     };
   }, []);
 
-  // Offset camera center upward on mobile so the tree remains centered above the Bottom Sheet.
+  // Offset camera center so canopy, trunk, and Root #1 sit harmoniously inside the visible mobile window
   const mobileViewportOffset = !isDesktop
-    ? -Math.round((viewportHeight * SHEET_HEIGHT_VH[sheetSnap]) / 200) + 18
+    ? -Math.round((viewportHeight * SHEET_HEIGHT_VH[sheetSnap]) / 205) + 4
     : 0;
 
   const handleHandlePointerDown = (ev: React.PointerEvent<HTMLButtonElement>) => {
@@ -97,10 +97,8 @@ export function AppShell() {
     if (Math.abs(dy) > 36) {
       dragMoved.current = true;
       if (dy < 0) {
-        // Swipe up expands
         setSheetSnap(sheetSnap === 'collapsed' ? 'medium' : 'expanded');
       } else {
-        // Swipe down collapses
         setSheetSnap(sheetSnap === 'expanded' ? 'medium' : 'collapsed');
       }
       dragStartY.current = ev.clientY;
@@ -117,32 +115,36 @@ export function AppShell() {
 
   if (isDesktop) {
     return (
-      <div className="h-[100dvh] w-screen overflow-hidden grid grid-cols-[1fr_400px] bg-cosmos">
-        {/* Left: Live bioluminescent Canvas stage */}
-        <main className="relative h-full w-full overflow-hidden">
-          <TreeCanvasView viewportOffsetY={0} />
-          <div className="absolute top-0 left-0 right-0 z-20 pointer-events-none">
-            <TopHud />
-          </div>
-          <div className="absolute left-4 bottom-5 z-20">
-            <ActiveSkillsBar />
-          </div>
-          <div className="absolute right-4 bottom-5 z-20">
-            <QuickJumpPills />
-          </div>
-        </main>
+      <div className="h-[100dvh] w-screen overflow-hidden grid grid-cols-[1fr_420px] bg-parchment text-ink">
+        {/* Left: Docked TopHud + Full unobstructed painted Canvas stage */}
+        <div className="flex flex-col h-full min-h-0 min-w-0">
+          <TopHud />
+          <main className="relative flex-1 min-h-0 w-full overflow-hidden">
+            <TreeCanvasView viewportOffsetY={0} />
+            <div className="absolute left-4 bottom-4 z-20">
+              <ActiveSkillsBar />
+            </div>
+            <div className="absolute right-4 bottom-4 z-20">
+              <QuickJumpPills />
+            </div>
+          </main>
+        </div>
 
-        {/* Right: Fixed Split View upgrades panel */}
-        <aside className="h-full border-l border-white/10 bg-[#0b0e19]/95 backdrop-blur-xl flex flex-col min-h-0">
-          <div className="px-4 pt-3.5 pb-2 flex items-center gap-2.5 border-b border-white/8 shrink-0">
+        {/* Right: Warm Parchment & Timber Management Panel */}
+        <aside className="h-full border-l border-line bg-parchment flex flex-col min-h-0 shadow-[-4px_0_16px_rgba(36,30,24,0.06)]">
+          <div className="px-4 py-3 flex items-center gap-3 border-b border-line bg-card shrink-0">
             <img
               src={`${import.meta.env.BASE_URL}favicon.svg`}
               alt={t('app.title')}
-              className="w-8 h-8 rounded-lg"
+              className="w-9 h-9 rounded-lg border border-line shadow-xs shrink-0"
             />
             <div className="min-w-0">
-              <h1 className="text-sm font-bold text-lumen leading-tight">{t('app.title')}</h1>
-              <p className="text-[11px] text-slate-400 truncate">{t('app.subtitle')}</p>
+              <h1 className="font-display text-base font-bold text-ink leading-tight tracking-tight">
+                {t('app.title')}
+              </h1>
+              <p className="text-[11px] font-medium text-ink-muted truncate">
+                {t('app.subtitle')}
+              </p>
             </div>
           </div>
           <div className="flex-1 min-h-0 pt-2">
@@ -161,52 +163,51 @@ export function AppShell() {
     );
   }
 
-  // Mobile Portrait (< 900px): Full-bleed Canvas + TopHud + QuickJumpPills + Retractable Bottom Sheet
+  // Mobile Portrait (< 900px): Docked TopHud + Unobstructed Canvas + Tactile Parchment Bottom Sheet
   const sheetHeight = `calc(${SHEET_HEIGHT_VH[sheetSnap]}dvh + env(safe-area-inset-bottom, 0px))`;
   const sheetMinHeight =
-    sheetSnap === 'collapsed' ? 'calc(96px + env(safe-area-inset-bottom, 0px))' : undefined;
+    sheetSnap === 'collapsed' ? 'calc(92px + env(safe-area-inset-bottom, 0px))' : undefined;
   const pillBottomOffset =
     sheetSnap === 'collapsed'
-      ? 'calc(max(14dvh, 96px) + env(safe-area-inset-bottom, 0px) + 12px)'
-      : `calc(${SHEET_HEIGHT_VH[sheetSnap]}dvh + env(safe-area-inset-bottom, 0px) + 12px)`;
+      ? 'calc(max(13dvh, 92px) + env(safe-area-inset-bottom, 0px) + 16px)'
+      : `calc(${SHEET_HEIGHT_VH[sheetSnap]}dvh + env(safe-area-inset-bottom, 0px) + 16px)`;
 
   return (
-    <div className="relative h-[100dvh] w-screen overflow-hidden bg-cosmos">
-      <main className="absolute inset-0">
+    <div className="relative h-[100dvh] w-screen overflow-hidden flex flex-col bg-parchment text-ink">
+      <TopHud />
+
+      <main className="relative flex-1 min-h-0 w-full overflow-hidden">
         <TreeCanvasView viewportOffsetY={mobileViewportOffset} />
+
+        {sheetSnap !== 'expanded' && (
+          <>
+            <div
+              className="absolute z-20 transition-[bottom] duration-200"
+              style={{
+                bottom: pillBottomOffset,
+                left: 'max(env(safe-area-inset-left, 0px), 0.625rem)',
+              }}
+            >
+              <ActiveSkillsBar />
+            </div>
+            <div
+              className="absolute z-20 transition-[bottom] duration-200 left-0 right-0 flex justify-center px-2 pointer-events-none"
+              style={{
+                bottom: pillBottomOffset,
+              }}
+            >
+              <div className="pointer-events-auto">
+                <QuickJumpPills />
+              </div>
+            </div>
+          </>
+        )}
       </main>
 
-      <div className="absolute top-0 left-0 right-0 z-20 pointer-events-none">
-        <TopHud />
-      </div>
-
-      {sheetSnap !== 'expanded' && (
-        <>
-          <div
-            className="absolute z-20 transition-[bottom] duration-200"
-            style={{
-              bottom: pillBottomOffset,
-              left: 'max(env(safe-area-inset-left, 0px), 0.625rem)',
-            }}
-          >
-            <ActiveSkillsBar />
-          </div>
-          <div
-            className="absolute z-20 transition-[bottom] duration-200"
-            style={{
-              bottom: pillBottomOffset,
-              right: 'max(env(safe-area-inset-right, 0px), 0.625rem)',
-            }}
-          >
-            <QuickJumpPills />
-          </div>
-        </>
-      )}
-
-      {/* Retractable Bottom Sheet (3 snap heights: collapsed / medium / expanded) */}
+      {/* Retractable Warm Parchment Bottom Sheet */}
       <section
-        className="absolute left-0 right-0 bottom-0 z-30 flex flex-col rounded-t-3xl border-t border-white/15 bg-[#0b0e19]/92 backdrop-blur-xl shadow-[0_-10px_40px_rgba(0,0,0,0.65)] transition-[height] duration-200"
-        style={{ height: sheetHeight, minHeight: sheetMinHeight, maxHeight: '84dvh' }}
+        className="absolute left-0 right-0 bottom-0 z-30 flex flex-col rounded-t-2xl border-t-2 border-line-strong bg-parchment shadow-[0_-8px_28px_rgba(24,18,12,0.28)] transition-[height] duration-200"
+        style={{ height: sheetHeight, minHeight: sheetMinHeight, maxHeight: '82dvh' }}
         aria-label="Painel de evolução"
       >
         <button
@@ -218,12 +219,12 @@ export function AppShell() {
           aria-label={
             sheetSnap === 'expanded' ? t('panel.collapseSheet') : t('panel.expandSheet')
           }
-          className="w-full min-h-[32px] pt-2.5 pb-1.5 flex flex-col items-center justify-center gap-1 shrink-0 touch-none cursor-grab active:cursor-grabbing"
+          className="w-full min-h-[28px] pt-2 pb-1 flex flex-col items-center justify-center shrink-0 touch-none cursor-grab active:cursor-grabbing bg-card rounded-t-2xl border-b border-line/60"
         >
-          <span className="w-12 h-1.5 rounded-full bg-white/30" />
+          <span className="w-11 h-1.5 rounded-full bg-line-strong" />
         </button>
 
-        <div className="flex-1 min-h-0 overflow-hidden">
+        <div className="flex-1 min-h-0 overflow-hidden pt-1.5">
           <UpgradePanel />
         </div>
       </section>
