@@ -286,10 +286,10 @@ export function PlanetsPanel() {
           <div>
             <h3 className="text-xs font-extrabold uppercase tracking-wider text-cosmic flex items-center gap-1.5">
               <CosmosIcon size={14} />
-              <span>{t('planets.title')}</span>
+              <span>Mapa dos Planetas</span>
             </h3>
             <p className="text-[11px] text-ink-muted mt-0.5 leading-snug">
-              {t('planets.subtitle')}
+              Complete um planeta para viajar para novos mundos e multiplicar seus ganhos para sempre.
             </p>
           </div>
           <div className="text-right shrink-0 tabular-nums">

@@ -143,7 +143,7 @@ export function AppShell() {
                 {t('app.title')}
               </h1>
               <p className="text-[11px] font-medium text-ink-muted truncate">
-                {t('app.subtitle')}
+                Cultive sua Árvore até as Estrelas
               </p>
             </div>
           </div>

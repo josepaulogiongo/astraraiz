@@ -30,7 +30,7 @@ export function QuickJumpPills() {
               ? 'border-lumen/50 bg-lumen-soft text-lumen'
               : 'border-transparent bg-transparent text-ink-muted hover:bg-well hover:text-ink'
           }`}
-          title="Ir para a Copa"
+          title="Ver a Copa da Árvore"
         >
           <CanopyIcon size={13} className="shrink-0" />
           <span>{t('jump.canopy')}</span>
@@ -44,7 +44,7 @@ export function QuickJumpPills() {
               ? 'border-sap/45 bg-sap-soft text-sap'
               : 'border-transparent bg-transparent text-ink-muted hover:bg-well hover:text-ink'
           }`}
-          title="Ir para o Tronco (Superfície)"
+          title="Ver o Tronco e a Superfície"
         >
           <TrunkIcon size={13} className="shrink-0" />
           <span>{t('jump.trunk')}</span>
@@ -58,7 +58,7 @@ export function QuickJumpPills() {
               ? 'border-dew/45 bg-dew-soft text-dew'
               : 'border-transparent bg-transparent text-ink-muted hover:bg-well hover:text-ink'
           }`}
-          title="Ir para a Raiz mais profunda"
+          title="Ver as Raízes subterrâneas"
         >
           <RootIcon size={13} className="shrink-0" />
           <span>{t('jump.roots')}</span>
@@ -70,21 +70,19 @@ export function QuickJumpPills() {
           type="button"
           onClick={() => requestCameraJump('bottleneck')}
           className={`${baseBtn} ${bottleneckClass}`}
-          title="Saltar para o gargalo atual (Tecla B)"
+          title="Focar na parte mais lenta da árvore (Tecla B)"
         >
           <BottleneckIcon size={13} className="shrink-0" />
-          <span>{t('jump.bottleneck')}</span>
+          <span>{isHarmonic ? 'Harmonia' : 'Ver Dica'}</span>
         </button>
       </div>
 
       <div className="hidden min-[900px]:flex items-center gap-1.5 rounded-lg border border-[#3B2E24]/40 bg-[#231C16]/85 px-2.5 py-1 text-[10px] font-medium text-[#EFE6D6]">
-        <span>W/S Mover</span>
+        <span>Arraste ou W/S: Câmera</span>
         <span className="opacity-45">·</span>
-        <span>Espaço Pulsar</span>
+        <span>Espaço: Acelerar</span>
         <span className="opacity-45">·</span>
-        <span>B Gargalo</span>
-        <span className="opacity-45">·</span>
-        <span>{t('hud.shiftMaxHint')}</span>
+        <span>Shift: Comprar Máx</span>
       </div>
     </div>
   );

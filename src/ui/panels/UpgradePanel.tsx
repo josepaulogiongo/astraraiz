@@ -2,14 +2,18 @@ import { useState, type ReactNode } from 'react';
 import {
   canTriggerTrueEnding,
   formatDecimal,
+  getCanopyConversionRate,
   getRootProduction,
   getRootUnlockCost,
+  getTotalRootsProduction,
+  getTrunkThroughput,
   previewCanopyUpgrade,
   previewPlanetaryAwakening,
   previewPollination,
   previewRootUpgrade,
   previewTrunkUpgrade,
   type BuyMode,
+  type GameState,
 } from '../../core';
 import { getSoilBarrierForRoot, SKY_BARRIERS } from '../../data/barriers';
 import { BIOMES, getBiomeById, MAX_ROOT_NODE, ROOT_NODES_META } from '../../data/biomes';
@@ -25,6 +29,7 @@ import {
   CanopyIcon,
   CheckIcon,
   ChevronDownIcon,
+  CloseIcon,
   CosmosIcon,
   GuardianIcon,
   JournalIcon,
@@ -71,6 +76,52 @@ function ToggleSwitch({
   );
 }
 
+/** Exact real production delta for upgrading a root by `delta` levels */
+function computeRootGainPreview(game: GameState, rootId: number, delta: number) {
+  const current = getTotalRootsProduction(game, true);
+  const node = game.run.roots[rootId];
+  if (!node || delta <= 0) return current.sub(current);
+  const nextGame: GameState = {
+    ...game,
+    run: {
+      ...game.run,
+      roots: {
+        ...game.run.roots,
+        [rootId]: { ...node, level: node.level + delta },
+      },
+    },
+  };
+  return getTotalRootsProduction(nextGame, true).sub(current);
+}
+
+/** Exact real throughput delta for upgrading the trunk by `delta` levels */
+function computeTrunkGainPreview(game: GameState, delta: number) {
+  const current = getTrunkThroughput(game, true);
+  if (delta <= 0) return current.sub(current);
+  const nextGame: GameState = {
+    ...game,
+    run: {
+      ...game.run,
+      trunkLevel: game.run.trunkLevel + delta,
+    },
+  };
+  return getTrunkThroughput(nextGame, true).sub(current);
+}
+
+/** Exact real conversion delta for upgrading the canopy by `delta` levels */
+function computeCanopyGainPreview(game: GameState, delta: number) {
+  const current = getCanopyConversionRate(game, true);
+  if (delta <= 0) return current.sub(current);
+  const nextGame: GameState = {
+    ...game,
+    run: {
+      ...game.run,
+      canopyLevel: game.run.canopyLevel + delta,
+    },
+  };
+  return getCanopyConversionRate(nextGame, true).sub(current);
+}
+
 function FlowDiagnosticBar() {
   const flow = useGameStore((s) => s.flow);
   const rawSapBuffer = useGameStore((s) => s.game.run.rawSapBuffer);
@@ -85,13 +136,14 @@ function FlowDiagnosticBar() {
     ? Math.min(100, Math.round(canopySapBuffer.div(flow.canopyBufferCap).toNumber() * 100))
     : 0;
   const harmonicBonusPct = Math.round(flow.harmonicMultiplier.sub(1).mul(100).toNumber());
+  const hasStoredSap = rawSapBuffer.gte(1) || canopySapBuffer.gte(1);
 
   const stepStyle = (sector: 'roots' | 'trunk' | 'canopy') => {
-    const isBottleneck = !flow.isHarmonicResonance && flow.bottleneck === sector;
+    const isSlowest = !flow.isHarmonicResonance && flow.bottleneck === sector;
     if (flow.isHarmonicResonance) {
       return 'border-lumen/55 bg-lumen-soft text-ink';
     }
-    if (isBottleneck) {
+    if (isSlowest) {
       if (sector === 'trunk') return 'border-alert bg-alert-soft text-ink ring-1 ring-alert/35';
       if (sector === 'canopy') return 'border-dew bg-dew-soft text-ink ring-1 ring-dew/35';
       return 'border-sap bg-sap-soft text-ink ring-1 ring-sap/35';
@@ -99,38 +151,48 @@ function FlowDiagnosticBar() {
     return 'border-line bg-parchment/70 text-ink hover:bg-well/70';
   };
 
+  const coachMessage = flow.isHarmonicResonance
+    ? `Equilíbrio perfeito! Você está ganhando +${harmonicBonusPct}% de Luz extra.`
+    : flow.bottleneck === 'roots'
+      ? 'Suas Raízes estão mais lentas — evolua uma raiz abaixo para produzir mais seiva.'
+      : flow.bottleneck === 'trunk'
+        ? 'O Tronco está no limite — evolua o Tronco para levar mais seiva até a copa.'
+        : 'A Copa está cheia — evolua a Copa para transformar mais seiva em Luz!';
+
   return (
     <div className="game-card rounded-xl p-3 space-y-2.5">
       <div className="flex items-center justify-between gap-2">
         <span className="text-[11px] font-extrabold uppercase tracking-wider text-ink-muted">
-          {t('panel.flowChain')}
+          Como está sua árvore
         </span>
         {flow.isHarmonicResonance ? (
           <span className="inline-flex items-center gap-1 rounded-md bg-lumen-soft border border-lumen/35 px-2 py-0.5 text-[10px] font-extrabold text-lumen">
             <ResonanceIcon size={12} />
-            {t('bottleneck.harmonicBonus', { bonus: harmonicBonusPct })}
+            +{harmonicBonusPct}% Luz
           </span>
         ) : (
           <span className="inline-flex items-center gap-1 rounded-md bg-alert-soft border border-alert/35 px-2 py-0.5 text-[10px] font-extrabold text-alert">
-            {t('panel.bottleneckBadge')}: {t(`sectors.${flow.bottleneck}`)}
+            Melhorar: {t(`sectors.${flow.bottleneck}`)}
           </span>
         )}
       </div>
 
-      {/* Clear 3-Step Visual Pipeline with connecting arrows */}
+      {/* Clear 3-Step Visual Pipeline */}
       <div className="grid grid-cols-[1fr_auto_1fr_auto_1fr] items-center gap-1 text-center tabular-nums">
         <button
           type="button"
           onClick={() => requestCameraJump('roots')}
           className={`rounded-lg border px-1.5 py-2 transition cursor-pointer ${stepStyle('roots')}`}
-          title="1. Raízes extraem Seiva do solo"
+          title="1. Raízes puxam seiva do solo"
         >
           <div className="flex items-center justify-center gap-1 text-[10px] font-bold uppercase text-sap">
             <RootIcon size={11} />
-            <span>{t('sectors.roots')}</span>
+            <span>Raízes</span>
           </div>
-          <div className="text-xs font-extrabold mt-0.5">{formatDecimal(flow.rootRate, notation)}/s</div>
-          <div className="text-[9px] text-ink-muted mt-0.5">Extrai Seiva</div>
+          <div className="text-xs font-extrabold mt-0.5">
+            {formatDecimal(flow.rootRate, notation)}/s
+          </div>
+          <div className="text-[9.5px] text-ink-muted mt-0.5">Puxam seiva</div>
         </button>
 
         <ArrowRightIcon size={12} className="text-ink-soft shrink-0" />
@@ -139,14 +201,16 @@ function FlowDiagnosticBar() {
           type="button"
           onClick={() => requestCameraJump('trunk')}
           className={`rounded-lg border px-1.5 py-2 transition cursor-pointer ${stepStyle('trunk')}`}
-          title="2. Tronco bombeia Seiva até a Copa"
+          title="2. Tronco sobe a seiva para a copa"
         >
           <div className="flex items-center justify-center gap-1 text-[10px] font-bold uppercase text-dew">
             <TrunkIcon size={11} />
-            <span>{t('sectors.trunk')}</span>
+            <span>Tronco</span>
           </div>
-          <div className="text-xs font-extrabold mt-0.5">{formatDecimal(flow.trunkRate, notation)}/s</div>
-          <div className="text-[9px] text-ink-muted mt-0.5">Bombeia</div>
+          <div className="text-xs font-extrabold mt-0.5">
+            {formatDecimal(flow.trunkRate, notation)}/s
+          </div>
+          <div className="text-[9.5px] text-ink-muted mt-0.5">Sobe seiva</div>
         </button>
 
         <ArrowRightIcon size={12} className="text-ink-soft shrink-0" />
@@ -155,44 +219,59 @@ function FlowDiagnosticBar() {
           type="button"
           onClick={() => requestCameraJump('canopy')}
           className={`rounded-lg border px-1.5 py-2 transition cursor-pointer ${stepStyle('canopy')}`}
-          title="3. Copa converte Seiva em Lumen"
+          title="3. Copa transforma seiva em Luz (LM)"
         >
           <div className="flex items-center justify-center gap-1 text-[10px] font-bold uppercase text-lumen">
             <CanopyIcon size={11} />
-            <span>{t('sectors.canopy')}</span>
+            <span>Copa</span>
           </div>
-          <div className="text-xs font-extrabold mt-0.5">{formatDecimal(flow.canopyRate, notation)}/s</div>
-          <div className="text-[9px] text-ink-muted mt-0.5">Gera Lumen</div>
+          <div className="text-xs font-extrabold mt-0.5">
+            {formatDecimal(flow.canopyRate, notation)}/s
+          </div>
+          <div className="text-[9.5px] text-ink-muted mt-0.5">Gera Luz</div>
         </button>
       </div>
 
-      {/* Clear Sap Storage Gauges */}
-      <div className="grid grid-cols-2 gap-2.5 text-[11px] tabular-nums pt-0.5">
-        <div className="space-y-1">
-          <div className="flex justify-between text-ink-muted">
-            <span className="font-medium">Seiva no Solo</span>
-            <span className="font-bold text-ink">{formatDecimal(rawSapBuffer, notation)}</span>
+      {/* Plain-Portuguese Action Coach Sentence */}
+      <p
+        className={`text-[11px] leading-snug rounded-lg px-2.5 py-1.5 font-medium ${
+          flow.isHarmonicResonance
+            ? 'bg-lumen-soft/75 text-lumen border border-lumen/25'
+            : 'bg-parchment text-ink-muted border border-line/70'
+        }`}
+      >
+        {coachMessage}
+      </p>
+
+      {/* Only show stored sap gauges once sap actually accumulates (keeps early UI clean!) */}
+      {hasStoredSap && (
+        <div className="grid grid-cols-2 gap-2.5 text-[11px] tabular-nums pt-0.5">
+          <div className="space-y-1">
+            <div className="flex justify-between text-ink-muted">
+              <span className="font-medium">Seiva no solo</span>
+              <span className="font-bold text-ink">{formatDecimal(rawSapBuffer, notation)}</span>
+            </div>
+            <div className="h-1.5 rounded-full bg-well border border-line/60 overflow-hidden">
+              <div
+                className="h-full rounded-full bg-sap transition-[width] duration-150"
+                style={{ width: `${subPct}%` }}
+              />
+            </div>
           </div>
-          <div className="h-1.5 rounded-full bg-well border border-line/60 overflow-hidden">
-            <div
-              className="h-full rounded-full bg-sap transition-[width] duration-150"
-              style={{ width: `${subPct}%` }}
-            />
+          <div className="space-y-1">
+            <div className="flex justify-between text-ink-muted">
+              <span className="font-medium">Seiva na copa</span>
+              <span className="font-bold text-ink">{formatDecimal(canopySapBuffer, notation)}</span>
+            </div>
+            <div className="h-1.5 rounded-full bg-well border border-line/60 overflow-hidden">
+              <div
+                className="h-full rounded-full bg-dew transition-[width] duration-150"
+                style={{ width: `${canopyPct}%` }}
+              />
+            </div>
           </div>
         </div>
-        <div className="space-y-1">
-          <div className="flex justify-between text-ink-muted">
-            <span className="font-medium">Seiva na Copa</span>
-            <span className="font-bold text-ink">{formatDecimal(canopySapBuffer, notation)}</span>
-          </div>
-          <div className="h-1.5 rounded-full bg-well border border-line/60 overflow-hidden">
-            <div
-              className="h-full rounded-full bg-dew transition-[width] duration-150"
-              style={{ width: `${canopyPct}%` }}
-            />
-          </div>
-        </div>
-      </div>
+      )}
     </div>
   );
 }
@@ -211,6 +290,8 @@ function TrunkUpgradeCard() {
   const isBottleneck = !flow.isHarmonicResonance && flow.bottleneck === 'trunk';
   const notation = game.settings.notation;
   const canPulse = game.run.rawSapBuffer.gt(0);
+  const buyDelta = preview.count > 0 ? preview.count : 1;
+  const gainDelta = computeTrunkGainPreview(game, buyDelta);
 
   return (
     <div
@@ -229,25 +310,25 @@ function TrunkUpgradeCard() {
               <TrunkIcon size={14} />
             </span>
             <span className="text-sm font-bold text-ink group-hover:text-sap transition">
-              {t('panel.trunkTitle')}
+              Tronco
             </span>
             <span className="rounded-md bg-well border border-line px-1.5 py-0.5 text-[10px] font-extrabold text-ink tabular-nums">
               {t('actions.level', { level: game.run.trunkLevel })}
             </span>
             {isBottleneck && (
               <span className="rounded-md bg-alert-soft border border-alert/40 px-1.5 py-0.5 text-[10px] font-extrabold text-alert uppercase">
-                {t('panel.bottleneckBadge')}
+                Melhorar
               </span>
             )}
           </div>
-          <p className="text-xs text-ink-muted mt-1">{t('panel.trunkDesc')}</p>
+          <p className="text-xs text-ink-muted mt-1">Leva a seiva das raízes até a copa.</p>
         </button>
 
         <div className="text-right shrink-0 tabular-nums">
           <div className="text-xs font-extrabold text-dew">
             {formatDecimal(flow.trunkRate, notation)}/s
           </div>
-          <div className="text-[10px] text-ink-soft">vazão</div>
+          <div className="text-[10px] text-ink-soft">velocidade</div>
         </div>
       </div>
 
@@ -258,13 +339,13 @@ function TrunkUpgradeCard() {
           type="button"
           onClick={pulseTrunk}
           disabled={!canPulse}
-          title={canPulse ? 'Bombeia Seiva do solo para a Copa agora' : 'Aguardando Seiva no solo'}
+          title={canPulse ? 'Sobe a seiva do solo para a copa agora' : 'Sem seiva sobrando no solo'}
           className={`min-h-[44px] px-3 rounded-xl text-xs font-bold flex items-center gap-1.5 shrink-0 ${
             canPulse ? 'game-btn-secondary cursor-pointer' : 'game-btn-disabled'
           }`}
         >
           <PulseIcon size={14} />
-          <span>{t('actions.pulse')}</span>
+          <span>Subir</span>
         </button>
 
         <button
@@ -275,11 +356,17 @@ function TrunkUpgradeCard() {
             preview.canAfford ? 'game-btn-primary cursor-pointer' : 'game-btn-disabled'
           }`}
         >
-          <span className="text-xs font-bold">
-            {t('actions.upgrade')} +{preview.count > 0 ? preview.count : 1}
-          </span>
-          <span className="text-xs font-extrabold">
-            {formatDecimal(preview.count > 0 ? preview.totalCost : preview.nextSingleCost, notation)} LM
+          <div className="leading-tight">
+            <div className="text-xs font-bold">Evoluir +{buyDelta}</div>
+            {gainDelta.gt(0) && (
+              <div className="text-[10px] font-semibold opacity-90">
+                +{formatDecimal(gainDelta, notation)}/s
+              </div>
+            )}
+          </div>
+          <span className="text-xs font-extrabold shrink-0">
+            {formatDecimal(preview.count > 0 ? preview.totalCost : preview.nextSingleCost, notation)}{' '}
+            LM
           </span>
         </button>
       </div>
@@ -302,6 +389,8 @@ function CanopyUpgradeCard({ showTierUpgrade }: { showTierUpgrade: boolean }) {
   const notation = game.settings.notation;
   const currentTierMeta = getCanopyTierMeta(game.run.canopyTier);
   const canPulse = game.run.canopySapBuffer.gt(0);
+  const buyDelta = preview.count > 0 ? preview.count : 1;
+  const gainDelta = computeCanopyGainPreview(game, buyDelta);
 
   const nextSkyBarrier =
     game.run.canopyTier < MAX_CANOPY_TIER
@@ -326,22 +415,19 @@ function CanopyUpgradeCard({ showTierUpgrade }: { showTierUpgrade: boolean }) {
                 <CanopyIcon size={14} />
               </span>
               <span className="text-sm font-bold text-ink group-hover:text-lumen transition">
-                {t('panel.canopyTitle')}
+                Copa da Árvore
               </span>
               <span className="rounded-md bg-well border border-line px-1.5 py-0.5 text-[10px] font-extrabold text-ink tabular-nums">
                 {t('actions.level', { level: game.run.canopyLevel })}
               </span>
               {isBottleneck && (
                 <span className="rounded-md bg-dew-soft border border-dew/40 px-1.5 py-0.5 text-[10px] font-extrabold text-dew uppercase">
-                  {t('panel.bottleneckBadge')}
+                  Melhorar
                 </span>
               )}
             </div>
             <p className="text-xs text-ink-muted mt-1">
-              {t('panel.canopyTierUnlocked', {
-                tier: t(currentTierMeta.nameKey),
-                altitude: currentTierMeta.altitudeLabel,
-              })}
+              Altura atual: <strong>{t(currentTierMeta.nameKey)}</strong> ({currentTierMeta.altitudeLabel})
             </p>
             <p className="text-[11px] font-semibold text-lumen mt-0.5">
               {t(currentTierMeta.bonusKey)}
@@ -352,7 +438,7 @@ function CanopyUpgradeCard({ showTierUpgrade }: { showTierUpgrade: boolean }) {
             <div className="text-xs font-extrabold text-lumen">
               {formatDecimal(flow.canopyRate, notation)}/s
             </div>
-            <div className="text-[10px] text-ink-soft">conversão</div>
+            <div className="text-[10px] text-ink-soft">gera Luz</div>
           </div>
         </div>
 
@@ -366,13 +452,15 @@ function CanopyUpgradeCard({ showTierUpgrade }: { showTierUpgrade: boolean }) {
             type="button"
             onClick={pulseCanopy}
             disabled={!canPulse}
-            title={canPulse ? 'Converte Seiva da Copa em Lumen agora' : 'Aguardando Seiva na Copa'}
+            title={
+              canPulse ? 'Transforma a seiva da copa em Luz agora' : 'Sem seiva acumulada na copa'
+            }
             className={`min-h-[44px] px-3 rounded-xl text-xs font-bold flex items-center gap-1.5 shrink-0 ${
               canPulse ? 'game-btn-secondary cursor-pointer' : 'game-btn-disabled'
             }`}
           >
             <PulseIcon size={14} />
-            <span>{t('actions.pulse')}</span>
+            <span>Colher</span>
           </button>
 
           <button
@@ -383,11 +471,17 @@ function CanopyUpgradeCard({ showTierUpgrade }: { showTierUpgrade: boolean }) {
               preview.canAfford ? 'game-btn-gold cursor-pointer' : 'game-btn-disabled'
             }`}
           >
-            <span className="text-xs font-bold">
-              {t('actions.upgrade')} +{preview.count > 0 ? preview.count : 1}
-            </span>
-            <span className="text-xs font-extrabold">
-              {formatDecimal(preview.count > 0 ? preview.totalCost : preview.nextSingleCost, notation)} LM
+            <div className="leading-tight">
+              <div className="text-xs font-bold">Evoluir +{buyDelta}</div>
+              {gainDelta.gt(0) && (
+                <div className="text-[10px] font-semibold opacity-95">
+                  +{formatDecimal(gainDelta, notation)}/s
+                </div>
+              )}
+            </div>
+            <span className="text-xs font-extrabold shrink-0">
+              {formatDecimal(preview.count > 0 ? preview.totalCost : preview.nextSingleCost, notation)}{' '}
+              LM
             </span>
           </button>
         </div>
@@ -440,7 +534,7 @@ function RootNodeCard({ rootId }: { rootId: number }) {
             <div className="text-xs font-bold text-ink flex items-center gap-1.5">
               <LockIcon size={12} className="text-ink-soft shrink-0" />
               <span className="truncate">
-                #{rootId} · {t(meta.nameKey)}
+                Raiz #{rootId} · {t(meta.nameKey)}
               </span>
             </div>
             <div className="text-[11px] text-ink-muted mt-0.5">
@@ -464,8 +558,8 @@ function RootNodeCard({ rootId }: { rootId: number }) {
             {barrierBlocked && soilBarrier
               ? t('barriers.soilLockedHint', { name: t(soilBarrier.nameKey) })
               : prevUnlocked
-                ? t('actions.unlock')
-                : t('panel.nextNodeLocked')}
+                ? 'Desbloquear nova raiz'
+                : 'Desbloqueie a raiz anterior primeiro'}
           </span>
           <span className="shrink-0 font-extrabold">{formatDecimal(unlockCost, notation)} LM</span>
         </button>
@@ -478,6 +572,8 @@ function RootNodeCard({ rootId }: { rootId: number }) {
   const pct = flow.rootRate.gt(0)
     ? Math.min(100, Math.round(nodeProd.div(flow.rootRate).toNumber() * 100))
     : 0;
+  const buyDelta = preview.count > 0 ? preview.count : 1;
+  const gainDelta = computeRootGainPreview(game, rootId, buyDelta);
 
   return (
     <div
@@ -494,19 +590,19 @@ function RootNodeCard({ rootId }: { rootId: number }) {
         >
           <div className="flex items-center gap-1.5 flex-wrap">
             <span className="text-xs font-bold text-ink group-hover:text-sap transition truncate">
-              #{rootId} · {t(meta.nameKey)}
+              Raiz #{rootId} · {t(meta.nameKey)}
             </span>
             <span className="rounded bg-well border border-line px-1.5 py-0.5 text-[10px] font-extrabold text-ink tabular-nums">
               {t('actions.level', { level: node.level })}
             </span>
             {isRootsBottleneck && rootId === 1 && (
-              <span className="rounded bg-sap-soft border border-sap/35 px-1.5 py-0.5 text-[9px] font-extrabold text-sap uppercase">
-                {t('panel.bottleneckBadge')}
+              <span className="rounded bg-sap-soft border border-sap/35 px-1.5 py-0.5 text-[9.5px] font-extrabold text-sap uppercase">
+                Melhorar
               </span>
             )}
           </div>
           <div className="text-[11px] text-ink-muted mt-0.5 tabular-nums">
-            {meta.depthMeters}m · {t('panel.contribution', { pct })}
+            {meta.depthMeters}m de profundidade · {pct}% da sua seiva
           </div>
         </button>
 
@@ -524,26 +620,32 @@ function RootNodeCard({ rootId }: { rootId: number }) {
         <button
           type="button"
           onClick={() => pulseRoot(rootId)}
-          title="Extrai Seiva desta raiz imediatamente"
+          title="Puxa seiva do solo agora mesmo"
           className="min-h-[42px] px-3 rounded-xl game-btn-secondary text-xs font-bold flex items-center gap-1.5 cursor-pointer shrink-0"
         >
           <PulseIcon size={13} />
-          <span>{t('actions.pulse')}</span>
+          <span>Puxar</span>
         </button>
 
         <button
           type="button"
           onClick={() => upgradeRoot(rootId)}
           disabled={!preview.canAfford}
-          className={`flex-1 min-h-[42px] rounded-xl px-3.5 flex items-center justify-between gap-2 text-xs font-bold tabular-nums ${
+          className={`flex-1 min-h-[42px] rounded-xl px-3.5 text-left flex items-center justify-between gap-2 text-xs font-bold tabular-nums ${
             preview.canAfford ? 'game-btn-primary cursor-pointer' : 'game-btn-disabled'
           }`}
         >
-          <span>
-            {t('actions.upgrade')} +{preview.count > 0 ? preview.count : 1}
-          </span>
-          <span className="font-extrabold">
-            {formatDecimal(preview.count > 0 ? preview.totalCost : preview.nextSingleCost, notation)} LM
+          <div className="leading-tight">
+            <div>Evoluir +{buyDelta}</div>
+            {gainDelta.gt(0) && (
+              <div className="text-[10px] font-semibold opacity-90">
+                +{formatDecimal(gainDelta, notation)}/s
+              </div>
+            )}
+          </div>
+          <span className="font-extrabold shrink-0">
+            {formatDecimal(preview.count > 0 ? preview.totalCost : preview.nextSingleCost, notation)}{' '}
+            LM
           </span>
         </button>
       </div>
@@ -657,7 +759,7 @@ function SettingsPanel({ onResetConfirm }: { onResetConfirm: () => void }) {
 
       <div className="game-card rounded-xl p-3.5 space-y-2.5">
         <h3 className="text-xs font-extrabold uppercase tracking-wider text-ink-muted">
-          {t('settings.notation')}
+          Formato dos Números
         </h3>
         <div className="grid grid-cols-3 gap-1.5">
           {(['short', 'scientific', 'engineering'] as const).map((mode) => (
@@ -682,9 +784,7 @@ function SettingsPanel({ onResetConfirm }: { onResetConfirm: () => void }) {
       </div>
 
       <div className="game-card rounded-xl p-3.5 space-y-3">
-        <h3 className="text-xs font-extrabold uppercase tracking-wider text-ink-muted">
-          {t('settings.audio')}
-        </h3>
+        <h3 className="text-xs font-extrabold uppercase tracking-wider text-ink-muted">Som</h3>
         <div className="flex items-center justify-between text-xs font-medium text-ink">
           <span>{t('settings.muted')}</span>
           <ToggleSwitch
@@ -721,7 +821,9 @@ function SettingsPanel({ onResetConfirm }: { onResetConfirm: () => void }) {
             onChange={(e) => updateSettings({ ambientVolume: Number(e.target.value) })}
             className="w-full accent-[#1E6E9E] cursor-pointer"
           />
-          <p className="text-[11px] text-ink-soft">{t('settings.ambientHint')}</p>
+          <p className="text-[11px] text-ink-soft">
+            Som suave da natureza que muda conforme a altura ou profundidade.
+          </p>
         </div>
       </div>
 
@@ -751,23 +853,23 @@ function SettingsPanel({ onResetConfirm }: { onResetConfirm: () => void }) {
         </h3>
         <div className="flex justify-between">
           <span className="font-mono font-bold text-ink">W / S · ↑ / ↓</span>
-          <span>{t('settings.shortcutMove')}</span>
+          <span>Mover a câmera</span>
         </div>
         <div className="flex justify-between">
           <span className="font-mono font-bold text-ink">Espaço</span>
-          <span>{t('settings.shortcutPulse')}</span>
+          <span>Acelerar a área visível</span>
         </div>
         <div className="flex justify-between">
           <span className="font-mono font-bold text-ink">B</span>
-          <span>{t('settings.shortcutBottleneck')}</span>
+          <span>Ir para a área recomendada</span>
         </div>
         <div className="flex justify-between">
           <span className="font-mono font-bold text-ink">1–7</span>
-          <span>{t('settings.shortcutTabs')}</span>
+          <span>Trocar abas</span>
         </div>
         <div className="flex justify-between">
           <span className="font-mono font-bold text-ink">Shift</span>
-          <span>{t('settings.shortcutShift')}</span>
+          <span>Segurar para comprar Máx</span>
         </div>
       </div>
 
@@ -864,7 +966,7 @@ function CanopyBranchesAccordion({ canopyTier }: { canopyTier: number }) {
         <span className="flex items-center gap-1.5">
           <SparkleIcon size={13} className="text-lumen" />
           <span>
-            {t('panel.canopyBranchesTitle')} ({canopyTier}/{MAX_CANOPY_TIER})
+            Camadas do Céu ({canopyTier}/{MAX_CANOPY_TIER})
           </span>
         </span>
         <ChevronDownIcon
@@ -923,10 +1025,16 @@ export function UpgradePanel() {
   const roots = game.run.roots;
   const canopyTier = game.run.canopyTier;
   const resetGame = useGameStore((s) => s.resetGame);
+  const [tipDismissed, setTipDismissed] = useState(false);
 
   const canPollinate = previewPollination(game).canPollinate;
   const planetReady =
     previewPlanetaryAwakening(game).canAwaken || canTriggerTrueEnding(game);
+  const isVeryEarlyGame =
+    !tipDismissed &&
+    game.run.trunkLevel <= 2 &&
+    game.run.canopyLevel <= 2 &&
+    (game.run.roots[1]?.level ?? 1) <= 3;
 
   const tabs: Array<{
     id: typeof activeTab;
@@ -935,31 +1043,31 @@ export function UpgradePanel() {
     badge?: string | number;
     badgeTone?: string;
   }> = [
-    { id: 'tree', label: t('tabs.tree'), icon: <TreeIcon size={15} /> },
-    { id: 'roots', label: t('tabs.roots'), icon: <RootIcon size={15} /> },
-    { id: 'guardians', label: t('tabs.guardians'), icon: <GuardianIcon size={15} /> },
+    { id: 'tree', label: 'Árvore', icon: <TreeIcon size={15} /> },
+    { id: 'roots', label: 'Raízes', icon: <RootIcon size={15} /> },
+    { id: 'guardians', label: 'Guardiões', icon: <GuardianIcon size={15} /> },
     {
       id: 'mutations',
-      label: t('tabs.mutations'),
+      label: 'Mutações',
       icon: <PollenIcon size={15} />,
       badge: canPollinate ? '!' : undefined,
       badgeTone: 'bg-pollen text-white',
     },
     {
       id: 'planets',
-      label: t('tabs.planets'),
+      label: 'Planetas',
       icon: <CosmosIcon size={15} />,
       badge: planetReady ? '!' : undefined,
       badgeTone: 'bg-cosmic text-white',
     },
     {
       id: 'journal',
-      label: t('tabs.journal'),
+      label: 'Diário',
       icon: <JournalIcon size={15} />,
       badge: unreadJournalCount > 0 ? unreadJournalCount : undefined,
       badgeTone: 'bg-sap text-white',
     },
-    { id: 'settings', label: t('tabs.settings'), icon: <SettingsIcon size={15} /> },
+    { id: 'settings', label: 'Opções', icon: <SettingsIcon size={15} /> },
   ];
 
   let nextUnlockableId = MAX_ROOT_NODE;
@@ -1019,18 +1127,38 @@ export function UpgradePanel() {
       <div className="flex-1 min-h-0 overflow-y-auto astra-scroll px-3 pt-2 pb-safe space-y-3">
         {activeTab === 'tree' && (
           <>
+            {isVeryEarlyGame && (
+              <div className="rounded-xl border border-sap/30 bg-sap-soft/85 px-3 py-2.5 flex items-start justify-between gap-2 text-[11px] text-ink">
+                <p className="leading-snug">
+                  <strong className="text-sap">Comece por aqui:</strong> evolua a{' '}
+                  <strong>Raiz #1</strong> ou toque na árvore{' '}
+                  <span className="hidden min-[900px]:inline">à esquerda</span>
+                  <span className="min-[900px]:hidden">acima</span> para gerar{' '}
+                  <strong>Luz (LM)</strong> mais rápido.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setTipDismissed(true)}
+                  aria-label="Fechar dica"
+                  className="p-0.5 rounded text-ink-soft hover:text-ink cursor-pointer shrink-0"
+                >
+                  <CloseIcon size={13} />
+                </button>
+              </div>
+            )}
+
             <FlowDiagnosticBar />
 
-            {/* Natural Bottom-Up / Cause-Effect Order: 1. Roots -> 2. Trunk -> 3. Canopy */}
+            {/* Natural Step 1 -> Step 2 -> Step 3 Order */}
             <div className="space-y-2">
               <div className="flex items-center justify-between px-0.5">
                 <span className="text-[11px] font-extrabold uppercase tracking-wider text-sap flex items-center gap-1.5">
                   <RootIcon size={13} />
                   <span>
-                    1. {t('sectors.roots')} (1–{nextUnlockableId}/{MAX_ROOT_NODE})
+                    1. Raízes ({Math.max(1, nextUnlockableId - (roots[nextUnlockableId]?.unlocked ? 0 : 1))}/{MAX_ROOT_NODE})
                   </span>
                 </span>
-                <span className="text-[10px] font-medium text-ink-soft">Extração de Seiva</span>
+                <span className="text-[10px] font-medium text-ink-soft">Puxam seiva do solo</span>
               </div>
               {ROOT_NODES_META.filter((n) => n.id <= nextUnlockableId).map((n) => {
                 const barrier = getSoilBarrierForRoot(n.id);
@@ -1047,9 +1175,9 @@ export function UpgradePanel() {
               <div className="flex items-center justify-between px-0.5">
                 <span className="text-[11px] font-extrabold uppercase tracking-wider text-dew flex items-center gap-1.5">
                   <TrunkIcon size={13} />
-                  <span>2. {t('sectors.trunk')}</span>
+                  <span>2. Tronco</span>
                 </span>
-                <span className="text-[10px] font-medium text-ink-soft">Bombeamento</span>
+                <span className="text-[10px] font-medium text-ink-soft">Sobe a seiva</span>
               </div>
               <TrunkUpgradeCard />
             </div>
@@ -1058,9 +1186,9 @@ export function UpgradePanel() {
               <div className="flex items-center justify-between px-0.5">
                 <span className="text-[11px] font-extrabold uppercase tracking-wider text-lumen flex items-center gap-1.5">
                   <CanopyIcon size={13} />
-                  <span>3. {t('sectors.canopy')}</span>
+                  <span>3. Copa da Árvore</span>
                 </span>
-                <span className="text-[10px] font-medium text-ink-soft">Síntese de Lumen</span>
+                <span className="text-[10px] font-medium text-ink-soft">Transforma em Luz</span>
               </div>
               <CanopyUpgradeCard showTierUpgrade />
               <CanopyBranchesAccordion canopyTier={canopyTier} />

@@ -1,5 +1,4 @@
 import { getMilestoneMultiplier, getMilestoneProgress } from '../../core';
-import { t } from '../../i18n';
 
 interface MilestoneBarProps {
   level: number;
@@ -19,8 +18,8 @@ export function MilestoneBar({
   return (
     <div className="space-y-1">
       <div className="flex items-center justify-between text-[11px] text-ink-muted tabular-nums">
-        <span className="font-medium">{t('actions.milestone', { target: next })}</span>
-        <span className="text-lumen font-extrabold">×{Math.round(stepFactor)} bônus</span>
+        <span className="font-medium">Bônus no Nv {next}</span>
+        <span className="text-lumen font-extrabold">{Math.round(stepFactor)}× mais forte</span>
       </div>
       <div className="h-2 w-full rounded-full bg-well border border-line/60 overflow-hidden">
         <div

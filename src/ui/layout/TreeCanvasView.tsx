@@ -62,9 +62,23 @@ export function TreeCanvasView({ viewportOffsetY }: TreeCanvasViewProps) {
       } else if (target.kind === 'root') {
         current.pulseRoot(target.rootId);
       } else if (target.kind === 'canopy') {
-        current.pulseCanopy();
+        // Smart responsive tap: harvest canopy if sap is ready, otherwise push sap up / extract so every click rewards!
+        if (current.game.run.canopySapBuffer.gt(0)) {
+          current.pulseCanopy();
+        } else if (current.game.run.rawSapBuffer.gt(0)) {
+          current.pulseTrunk();
+          renderer.handleVisualEvent({ type: 'burst', worldX, worldY, glow: 'leaf', count: 6, speed: 95 });
+        } else {
+          current.pulseRoot();
+          renderer.handleVisualEvent({ type: 'burst', worldX, worldY, glow: 'leaf', count: 6, speed: 95 });
+        }
       } else {
-        current.pulseTrunk();
+        if (current.game.run.rawSapBuffer.gt(0)) {
+          current.pulseTrunk();
+        } else {
+          current.pulseRoot();
+          renderer.handleVisualEvent({ type: 'burst', worldX, worldY, glow: 'sap', count: 6, speed: 95 });
+        }
       }
     });
 

@@ -160,10 +160,10 @@ export function MutationsPanel() {
           <div>
             <h3 className="text-xs font-extrabold uppercase tracking-wider text-pollen flex items-center gap-1.5">
               <PollenIcon size={14} />
-              <span>{t('pollination.title')}</span>
+              <span>Polinização (Renascimento)</span>
             </h3>
             <p className="text-[11px] text-ink-muted mt-0.5 leading-snug">
-              {t('pollination.subtitle')}
+              Reinicie a árvore para ganhar Pólen e desbloquear bônus permanentes.
             </p>
           </div>
           <div className="text-right shrink-0 tabular-nums">

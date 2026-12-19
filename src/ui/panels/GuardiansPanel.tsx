@@ -287,7 +287,7 @@ export function GuardiansPanel() {
         <div className="flex items-center justify-between gap-2">
           <div className="text-xs font-extrabold uppercase tracking-wider text-ink flex items-center gap-1.5">
             <SymphonyIcon size={14} className="text-lumen" />
-            <span>{t('guardians.symphonyTitle')}</span>
+            <span>Combo dos Guardiões</span>
           </div>
           {symphony.tier >= 2 && (
             <span className="text-[11px] font-extrabold text-lumen tabular-nums">
@@ -298,10 +298,10 @@ export function GuardiansPanel() {
 
         <p className="text-[11px] text-ink-muted leading-snug">
           {symphony.tier === 3
-            ? t('guardians.symphonyTriad')
+            ? 'Combo Triplo ativo! Toda a árvore está +150% mais rápida.'
             : symphony.tier === 2
-              ? t('guardians.symphonyDuo')
-              : t('guardians.symphonyIdle')}
+              ? 'Combo Duplo ativo! Toda a árvore está +50% mais rápida.'
+              : 'Guardiões trabalham automaticamente pela árvore. Ative 2 ou 3 poderes juntos para ganhar bônus extra!'}
         </p>
 
         {symphony.windowRemainingMs > 0 && symphony.tier < 3 && (
