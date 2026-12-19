@@ -46,7 +46,13 @@ export function UnlockToastContainer() {
   }
 
   return (
-    <div className="fixed top-[84px] right-3 z-40 flex flex-col gap-2 pointer-events-none items-end max-w-[calc(100vw-24px)]">
+    <div
+      className="fixed z-40 flex flex-col gap-2 pointer-events-none items-end max-w-[calc(100vw-24px)]"
+      style={{
+        top: 'calc(env(safe-area-inset-top, 0px) + 108px)',
+        right: 'max(env(safe-area-inset-right, 0px), 0.75rem)',
+      }}
+    >
       {toasts.map((item) => (
         <SingleToast key={item.id} item={item} />
       ))}

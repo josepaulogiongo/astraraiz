@@ -1362,6 +1362,9 @@ export function startLoop(): void {
   lastLoopMs = Date.now();
 
   loopTimer = setInterval(() => {
+    if (typeof document !== 'undefined' && document.hidden) {
+      return;
+    }
     const now = Date.now();
     const dtSec = Math.max(0.001, (now - lastLoopMs) / 1000);
     lastLoopMs = now;

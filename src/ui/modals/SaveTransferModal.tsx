@@ -1,5 +1,5 @@
 import QRCode from 'qrcode';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { formatDecimal } from '../../core';
 import { t, type TranslationKey } from '../../i18n';
 import {
@@ -45,10 +45,17 @@ export function SaveTransferModal() {
   const streamRef = useRef<MediaStream | null>(null);
   const scanTimerRef = useRef<number | null>(null);
 
-  const exportedCode = useMemo(() => {
-    if (!open) return '';
-    return encodeSaveCode(game, Date.now());
-  }, [open, game]);
+  const [exportedCode, setExportedCode] = useState('');
+
+  const refreshExportCode = useCallback(() => {
+    setExportedCode(encodeSaveCode(useGameStore.getState().game, Date.now()));
+  }, []);
+
+  useEffect(() => {
+    if (open && tab === 'export') {
+      refreshExportCode();
+    }
+  }, [open, tab, refreshExportCode]);
 
   const stopScanner = () => {
     if (scanTimerRef.current !== null) {
@@ -213,7 +220,7 @@ export function SaveTransferModal() {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4 pt-safe pb-safe pl-safe pr-safe"
       role="dialog"
       aria-modal="true"
       aria-label={t('save.modalTitle')}
@@ -230,7 +237,7 @@ export function SaveTransferModal() {
               stopScanner();
               setOpen(false);
             }}
-            className="min-w-[36px] min-h-[36px] rounded-full border border-white/15 bg-white/5 hover:bg-white/12 text-slate-200 text-sm cursor-pointer"
+            className="min-w-[44px] min-h-[44px] rounded-full border border-white/15 bg-white/5 hover:bg-white/12 text-slate-200 text-sm cursor-pointer shrink-0"
             aria-label={t('save.close')}
           >
             ✕

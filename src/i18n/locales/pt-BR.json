@@ -978,5 +978,16 @@
       "DECOMPRESS_FAILED": "Não foi possível descomprimir este código.",
       "INVALID_JSON": "Arquivo JSON inválido."
     }
+  },
+  "pwa": {
+    "title": "App Offline (PWA)",
+    "installedBadge": "Instalado como app",
+    "installBtn": "Instalar AstraRaiz",
+    "iosHint": "No iPhone/iPad (Safari): toque em Compartilhar → Adicionar à Tela de Início.",
+    "browserHint": "No PC/Android (Chrome/Edge): use o ícone de instalar na barra de endereços ou menu ⋮ → Instalar app.",
+    "offlineReady": "Cache offline pronto",
+    "offlinePending": "Preparando cache offline...",
+    "statusOnline": "Online",
+    "statusOffline": "Modo offline"
   }
 }

@@ -135,15 +135,23 @@ export function EndingRitualModal() {
     let raf = 0;
     let time = 0;
     let lastMs = performance.now();
+    let lastRenderMs = 0;
+    let lastDpr = 1;
+    const BATTERY_FRAME_MS = 1000 / 30;
 
-    const resize = () => {
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const getTargetDpr = (batterySaver: boolean) =>
+      Math.min(window.devicePixelRatio || 1, batterySaver ? 1.25 : 2);
+
+    const resize = (batterySaver = useGameStore.getState().game.settings.batterySaver) => {
+      const dpr = getTargetDpr(batterySaver);
+      lastDpr = dpr;
       canvas.width = Math.max(1, Math.round(canvas.clientWidth * dpr));
       canvas.height = Math.max(1, Math.round(canvas.clientHeight * dpr));
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     };
     resize();
-    window.addEventListener('resize', resize);
+    const onResize = () => resize();
+    window.addEventListener('resize', onResize);
 
     const stars = Array.from({ length: 110 }, (_, i) => ({
       x: ((i * 73.13) % 100) / 100,
@@ -154,9 +162,19 @@ export function EndingRitualModal() {
 
     const render = (now: number) => {
       raf = requestAnimationFrame(render);
+      const { batterySaver, reducedMotion } = useGameStore.getState().game.settings;
+      if (batterySaver && lastRenderMs > 0 && now - lastRenderMs < BATTERY_FRAME_MS) {
+        return;
+      }
+      const targetDpr = getTargetDpr(batterySaver);
+      if (targetDpr !== lastDpr) {
+        resize(batterySaver);
+      }
+
       const dt = Math.min(0.05, (now - lastMs) / 1000);
       lastMs = now;
-      time += dt;
+      lastRenderMs = now;
+      time += dt * (reducedMotion ? 0.15 : 1);
 
       const w = canvas.clientWidth;
       const h = canvas.clientHeight;
@@ -179,13 +197,15 @@ export function EndingRitualModal() {
       ctx.fillStyle = bg;
       ctx.fillRect(0, 0, w, h);
 
-      // Starfield (sweeping downward during ascent)
+      // Starfield (sweeping downward during ascent unless reducedMotion)
       for (const s of stars) {
         const sy =
-          curPhase === 'ascent'
+          curPhase === 'ascent' && !reducedMotion
             ? ((s.y + time * 0.38) % 1) * h
             : s.y * h;
-        const alpha = 0.25 + 0.55 * (0.5 + 0.5 * Math.sin(time * 2 + s.phase));
+        const alpha = reducedMotion
+          ? 0.55
+          : 0.25 + 0.55 * (0.5 + 0.5 * Math.sin(time * 2 + s.phase));
         ctx.fillStyle = `rgba(255,255,255,${alpha.toFixed(2)})`;
         ctx.beginPath();
         ctx.arc(s.x * w, sy, s.r, 0, Math.PI * 2);
@@ -262,7 +282,10 @@ export function EndingRitualModal() {
       });
 
       // Central Stellar Core glow
-      const coreR = curPhase === 'bloom' ? 68 + Math.sin(time * 8) * 10 : 30 + curPulses * 6;
+      const coreR =
+        curPhase === 'bloom'
+          ? 68 + (reducedMotion ? 0 : Math.sin(time * 8) * 10)
+          : 30 + curPulses * 6;
       const coreGrad = ctx.createRadialGradient(cx, cy, 4, cx, cy, coreR * 1.9);
       coreGrad.addColorStop(0, '#FFFFFF');
       coreGrad.addColorStop(0.28, '#FEF08A');
@@ -299,7 +322,7 @@ export function EndingRitualModal() {
     raf = requestAnimationFrame(render);
     return () => {
       cancelAnimationFrame(raf);
-      window.removeEventListener('resize', resize);
+      window.removeEventListener('resize', onResize);
     };
   }, [open, phase]);
 
@@ -422,14 +445,14 @@ export function EndingRitualModal() {
         className="w-full h-full block cursor-pointer"
       />
 
-      <div className="absolute top-0 left-0 right-0 pt-safe px-4 flex items-center justify-between pointer-events-none">
+      <div className="absolute top-0 left-0 right-0 pt-safe pl-safe pr-safe flex items-center justify-between gap-2 pointer-events-none">
         <div className="rounded-full border border-white/15 bg-black/45 px-3 py-1 text-xs font-bold text-amber-200">
           ✨ {t('ending.ritualTitle')}
         </div>
         <button
           type="button"
           onClick={finishToVictory}
-          className="pointer-events-auto min-h-[36px] rounded-full border border-white/20 bg-black/55 hover:bg-black/75 px-3 text-[11px] font-semibold text-slate-200 cursor-pointer"
+          className="pointer-events-auto min-h-[44px] rounded-full border border-white/20 bg-black/55 hover:bg-black/75 px-3.5 text-[11px] font-semibold text-slate-200 cursor-pointer shrink-0"
         >
           {t('ending.skipToVictory')}
         </button>

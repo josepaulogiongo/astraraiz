@@ -31,12 +31,12 @@ export function OfflineModal() {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4 pt-safe pb-safe pl-safe pr-safe overflow-y-auto"
       role="dialog"
       aria-modal="true"
       aria-label={t('offline.welcomeBack')}
     >
-      <div className="w-full max-w-sm rounded-3xl border border-emerald-400/45 bg-[#0c131d] shadow-2xl p-5 space-y-4">
+      <div className="w-full max-w-sm my-auto max-h-[90dvh] overflow-y-auto astra-scroll rounded-3xl border border-emerald-400/45 bg-[#0c131d] shadow-2xl p-5 space-y-4">
         <div className="text-center space-y-1">
           <div className="text-3xl" aria-hidden="true">
             🌙

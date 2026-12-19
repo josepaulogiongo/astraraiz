@@ -6,6 +6,8 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
+    "build:gh": "node -e \"const { execSync } = require('node:child_process'); execSync('npm run build', { stdio: 'inherit', env: { ...process.env, VITE_BASE_PATH: '/astraraiz/' } });\"",
+    "deploy:cf": "npm run build && npx wrangler pages deploy dist --project-name astraraiz --branch main",
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest",

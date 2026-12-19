@@ -58,11 +58,30 @@ export function AppShell() {
   const dragStartY = useRef<number | null>(null);
   const dragMoved = useRef(false);
 
+  const [viewportHeight, setViewportHeight] = useState<number>(() =>
+    typeof window !== 'undefined' ? window.innerHeight : 844,
+  );
+
+  useEffect(() => {
+    if (typeof window === 'undefined') {
+      return undefined;
+    }
+    const updateHeight = () => {
+      setViewportHeight(window.visualViewport?.height ?? window.innerHeight);
+    };
+    updateHeight();
+    window.addEventListener('resize', updateHeight);
+    window.visualViewport?.addEventListener('resize', updateHeight);
+    return () => {
+      window.removeEventListener('resize', updateHeight);
+      window.visualViewport?.removeEventListener('resize', updateHeight);
+    };
+  }, []);
+
   // Offset camera center upward on mobile so the tree remains centered above the Bottom Sheet.
-  const mobileViewportOffset =
-    !isDesktop && typeof window !== 'undefined'
-      ? -Math.round((window.innerHeight * SHEET_HEIGHT_VH[sheetSnap]) / 200) + 18
-      : 0;
+  const mobileViewportOffset = !isDesktop
+    ? -Math.round((viewportHeight * SHEET_HEIGHT_VH[sheetSnap]) / 200) + 18
+    : 0;
 
   const handleHandlePointerDown = (ev: React.PointerEvent<HTMLButtonElement>) => {
     dragStartY.current = ev.clientY;
@@ -143,8 +162,13 @@ export function AppShell() {
   }
 
   // Mobile Portrait (< 900px): Full-bleed Canvas + TopHud + QuickJumpPills + Retractable Bottom Sheet
-  const sheetHeight = `${SHEET_HEIGHT_VH[sheetSnap]}dvh`;
-  const pillBottomOffset = `calc(${SHEET_HEIGHT_VH[sheetSnap]}dvh + 12px)`;
+  const sheetHeight = `calc(${SHEET_HEIGHT_VH[sheetSnap]}dvh + env(safe-area-inset-bottom, 0px))`;
+  const sheetMinHeight =
+    sheetSnap === 'collapsed' ? 'calc(96px + env(safe-area-inset-bottom, 0px))' : undefined;
+  const pillBottomOffset =
+    sheetSnap === 'collapsed'
+      ? 'calc(max(14dvh, 96px) + env(safe-area-inset-bottom, 0px) + 12px)'
+      : `calc(${SHEET_HEIGHT_VH[sheetSnap]}dvh + env(safe-area-inset-bottom, 0px) + 12px)`;
 
   return (
     <div className="relative h-[100dvh] w-screen overflow-hidden bg-cosmos">
@@ -159,14 +183,20 @@ export function AppShell() {
       {sheetSnap !== 'expanded' && (
         <>
           <div
-            className="absolute left-2.5 z-20 transition-[bottom] duration-200"
-            style={{ bottom: pillBottomOffset }}
+            className="absolute z-20 transition-[bottom] duration-200"
+            style={{
+              bottom: pillBottomOffset,
+              left: 'max(env(safe-area-inset-left, 0px), 0.625rem)',
+            }}
           >
             <ActiveSkillsBar />
           </div>
           <div
-            className="absolute right-2.5 z-20 transition-[bottom] duration-200"
-            style={{ bottom: pillBottomOffset }}
+            className="absolute z-20 transition-[bottom] duration-200"
+            style={{
+              bottom: pillBottomOffset,
+              right: 'max(env(safe-area-inset-right, 0px), 0.625rem)',
+            }}
           >
             <QuickJumpPills />
           </div>
@@ -176,7 +206,7 @@ export function AppShell() {
       {/* Retractable Bottom Sheet (3 snap heights: collapsed / medium / expanded) */}
       <section
         className="absolute left-0 right-0 bottom-0 z-30 flex flex-col rounded-t-3xl border-t border-white/15 bg-[#0b0e19]/92 backdrop-blur-xl shadow-[0_-10px_40px_rgba(0,0,0,0.65)] transition-[height] duration-200"
-        style={{ height: sheetHeight }}
+        style={{ height: sheetHeight, minHeight: sheetMinHeight, maxHeight: '84dvh' }}
         aria-label="Painel de evolução"
       >
         <button
@@ -188,7 +218,7 @@ export function AppShell() {
           aria-label={
             sheetSnap === 'expanded' ? t('panel.collapseSheet') : t('panel.expandSheet')
           }
-          className="w-full pt-2.5 pb-1.5 flex flex-col items-center justify-center gap-1 shrink-0 touch-none cursor-grab active:cursor-grabbing"
+          className="w-full min-h-[32px] pt-2.5 pb-1.5 flex flex-col items-center justify-center gap-1 shrink-0 touch-none cursor-grab active:cursor-grabbing"
         >
           <span className="w-12 h-1.5 rounded-full bg-white/30" />
         </button>

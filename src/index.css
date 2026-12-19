@@ -70,3 +70,29 @@ body,
 .pr-safe {
   padding-right: max(env(safe-area-inset-right, 0px), 0.5rem);
 }
+
+.px-safe {
+  padding-left: max(env(safe-area-inset-left, 0px), 0.625rem);
+  padding-right: max(env(safe-area-inset-right, 0px), 0.625rem);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+html[data-reduced-motion="true"] *,
+html[data-reduced-motion="true"] *::before,
+html[data-reduced-motion="true"] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+}
+
+html[data-battery-saver="true"] [class*="backdrop-blur"] {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}

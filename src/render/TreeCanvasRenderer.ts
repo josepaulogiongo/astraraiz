@@ -135,6 +135,7 @@ export class TreeCanvasRenderer {
 
   private cssWidth = 390;
   private cssHeight = 844;
+  private lastDpr = 1;
   private resizeObserver: ResizeObserver | null = null;
   private boundVisibility: () => void;
 
@@ -166,14 +167,20 @@ export class TreeCanvasRenderer {
     }
   }
 
-  private updateCanvasSize(): void {
+  private getTargetDpr(batterySaver: boolean): number {
+    return Math.min(window.devicePixelRatio || 1, batterySaver ? 1.25 : 2);
+  }
+
+  private updateCanvasSize(batterySaver?: boolean): void {
     const rect = this.canvas.getBoundingClientRect();
     const width = Math.max(1, Math.round(rect.width));
     const height = Math.max(1, Math.round(rect.height));
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const effectiveBattery = batterySaver ?? this.getSnapshot().game.settings.batterySaver;
+    const dpr = this.getTargetDpr(effectiveBattery);
 
     this.cssWidth = width;
     this.cssHeight = height;
+    this.lastDpr = dpr;
 
     const targetW = Math.round(width * dpr);
     const targetH = Math.round(height * dpr);
@@ -521,14 +528,18 @@ export class TreeCanvasRenderer {
 
   private render(): void {
     const ctx = this.ctx;
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
     const width = this.cssWidth;
     const height = this.cssHeight;
     const { game, flow } = this.getSnapshot();
+    const targetDpr = this.getTargetDpr(game.settings.batterySaver);
+    if (targetDpr !== this.lastDpr) {
+      this.updateCanvasSize(game.settings.batterySaver);
+    }
+    const animSec = game.settings.reducedMotion ? 0 : this.elapsedSec;
     const nowMs = Date.now();
     const symphony = getSymphonyStatus(game, nowMs);
 
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.setTransform(targetDpr, 0, 0, targetDpr, 0, 0);
 
     const viewTop = this.camera.screenToWorldY(-CULL_MARGIN_PX, height);
     const viewBottom = this.camera.screenToWorldY(height + CULL_MARGIN_PX, height);
@@ -540,18 +551,18 @@ export class TreeCanvasRenderer {
       this.camera.y;
 
     // 1. Background sky (6 layers) & underground biome bands (6 biomes)
-    this.drawBackground(ctx, width, height, viewTop, viewBottom, centerX, camOffsetY, game);
+    this.drawBackground(ctx, width, height, viewTop, viewBottom, centerX, camOffsetY, game, animSec);
 
     ctx.save();
     ctx.translate(centerX, camOffsetY);
 
     // 2. Ground horizon line & moss collar
     if (viewTop <= GROUND_Y + 80 && viewBottom >= GROUND_Y - 80) {
-      this.drawGroundLine(ctx, width, flow);
+      this.drawGroundLine(ctx, width, flow, animSec);
     }
 
     // 3. Soil Barriers (5 underground geological barriers)
-    this.drawSoilBarriers(ctx, width, game, viewTop, viewBottom);
+    this.drawSoilBarriers(ctx, width, game, viewTop, viewBottom, animSec);
 
     const deepest = getDeepestUnlockedRootId(game);
     const trunkBottomY = getRootNodeY(deepest) + 18;
@@ -559,17 +570,17 @@ export class TreeCanvasRenderer {
     const trunkHalfW = computeTrunkHalfWidth(game.run.trunkLevel);
 
     // 4. Root nodes (1..30, culled vertically)
-    this.drawRoots(ctx, game, flow, viewTop, viewBottom);
+    this.drawRoots(ctx, game, flow, viewTop, viewBottom, animSec);
 
     // 5. Trunk, xylem veins, harmonic & symphony auras
-    this.drawTrunkAndVeins(ctx, game, flow, symphony.tier, trunkBottomY, trunkTopY, trunkHalfW);
+    this.drawTrunkAndVeins(ctx, game, flow, symphony.tier, trunkBottomY, trunkTopY, trunkHalfW, animSec);
 
     // 6. Canopy tiers (1..6) & Sky Barriers (1..5)
-    this.drawCanopyAndSkyBarriers(ctx, width, game, flow, viewTop, viewBottom);
+    this.drawCanopyAndSkyBarriers(ctx, width, game, flow, viewTop, viewBottom, animSec);
 
     // 6b. Dormant / Awakening Stellar Core above Canopy Tier 6
     if (viewTop <= -1960 && viewBottom >= -2320) {
-      this.drawStellarCore(ctx, game);
+      this.drawStellarCore(ctx, game, animSec);
     }
 
     // 7. Symphony Bioluminescent light waves
@@ -580,7 +591,7 @@ export class TreeCanvasRenderer {
 
     // 9. Rare Active World Event (Esporo, Cometa de Orvalho, Nó de Ressonância)
     if (game.run.activeEvent) {
-      this.drawActiveWorldEvent(ctx, game.run.activeEvent, nowMs);
+      this.drawActiveWorldEvent(ctx, game.run.activeEvent, nowMs, animSec);
     }
 
     // 10. Floating tap/upgrade feedback texts
@@ -627,9 +638,9 @@ export class TreeCanvasRenderer {
     ctx.restore();
   }
 
-  private drawStellarCore(ctx: CanvasRenderingContext2D, game: GameState): void {
+  private drawStellarCore(ctx: CanvasRenderingContext2D, game: GameState, animSec: number): void {
     const coreY = -2120;
-    const pulse = 0.88 + Math.sin(this.elapsedSec * 2.4) * 0.12;
+    const pulse = 0.88 + Math.sin(animSec * 2.4) * 0.12;
     const frags = game.meta.coreFragments;
     const ready = frags >= 5 && game.meta.stellarBridgeCharge >= 100;
 
@@ -649,7 +660,7 @@ export class TreeCanvasRenderer {
 
     PLANETS.forEach((p, idx) => {
       const lit = game.meta.completedPlanets.includes(p.id);
-      const ang = this.elapsedSec * (ready ? 0.55 : 0.25) + (idx * Math.PI * 2) / 5 - Math.PI / 2;
+      const ang = animSec * (ready ? 0.55 : 0.25) + (idx * Math.PI * 2) / 5 - Math.PI / 2;
       const rx = Math.cos(ang) * 64;
       const ry = coreY + Math.sin(ang) * 64;
       if (lit) {
@@ -687,6 +698,7 @@ export class TreeCanvasRenderer {
     centerX: number,
     camOffsetY: number,
     game: GameState,
+    animSec: number,
   ): void {
     ctx.fillStyle = '#090714';
     ctx.fillRect(0, 0, width, height);
@@ -733,7 +745,7 @@ export class TreeCanvasRenderer {
     if (viewTop < -330 && viewBottom > -700) {
       if (game.run.canopyTier >= 2) {
         ctx.save();
-        ctx.globalAlpha = 0.08 + Math.sin(this.elapsedSec * 0.45) * 0.02;
+        ctx.globalAlpha = 0.08 + Math.sin(animSec * 0.45) * 0.02;
         ctx.fillStyle = '#FDE68A';
         for (let i = -1; i <= 1; i += 1) {
           ctx.beginPath();
@@ -748,13 +760,12 @@ export class TreeCanvasRenderer {
         ctx.restore();
       }
       const bands = getCloudBands();
-      const motion = game.settings.reducedMotion ? 0.15 : 1;
       for (const band of bands) {
         if (band.y + band.height < viewTop || band.y - band.height > viewBottom) {
           continue;
         }
         const drift =
-          ((this.elapsedSec * band.speed * motion + (band.offsetX + 1) * width * 0.5) %
+          ((animSec * band.speed + (band.offsetX + 1) * width * 0.5) %
             (width + band.width * 2)) -
           band.width;
         ctx.fillStyle =
@@ -776,7 +787,7 @@ export class TreeCanvasRenderer {
         ctx.lineWidth = 24;
         ctx.beginPath();
         for (let x = 0; x <= width; x += 48) {
-          const wave = Math.sin(x * 0.008 + this.elapsedSec * 0.55 + i * 2) * 26;
+          const wave = Math.sin(x * 0.008 + animSec * 0.55 + i * 2) * 26;
           if (x === 0) ctx.moveTo(x, yBase + wave);
           else ctx.lineTo(x, yBase + wave);
         }
@@ -793,7 +804,7 @@ export class TreeCanvasRenderer {
           continue;
         }
         const sx = (star.x * 0.5 + 0.5) * width;
-        const twinkle = 0.65 + Math.sin(this.elapsedSec * 2.2 + star.phase) * 0.35;
+        const twinkle = 0.65 + Math.sin(animSec * 2.2 + star.phase) * 0.35;
         ctx.fillStyle = `rgba(248, 250, 252, ${(star.alpha * twinkle).toFixed(3)})`;
         ctx.beginPath();
         ctx.arc(sx, star.y, star.radius, 0, Math.PI * 2);
@@ -821,7 +832,7 @@ export class TreeCanvasRenderer {
     if (viewTop < -1720) {
       ctx.save();
       ctx.globalCompositeOperation = 'lighter';
-      const corePulse = 0.8 + Math.sin(this.elapsedSec * 1.8) * 0.2;
+      const corePulse = 0.8 + Math.sin(animSec * 1.8) * 0.2;
       this.glowCache.drawGlow(ctx, 'cosmic', centerX, -2060, 175 * corePulse, 0.42);
       this.glowCache.drawGlow(ctx, 'starGold', centerX, -2060, 82 * corePulse, 0.65);
       ctx.restore();
@@ -884,9 +895,10 @@ export class TreeCanvasRenderer {
     ctx: CanvasRenderingContext2D,
     width: number,
     flow: FlowSnapshot,
+    animSec: number,
   ): void {
     const halfW = width * 0.5 + 40;
-    const pulse = 0.55 + Math.sin(this.elapsedSec * 2.1) * 0.2;
+    const pulse = 0.55 + Math.sin(animSec * 2.1) * 0.2;
 
     ctx.save();
     ctx.globalCompositeOperation = 'lighter';
@@ -931,6 +943,7 @@ export class TreeCanvasRenderer {
     game: GameState,
     viewTop: number,
     viewBottom: number,
+    animSec: number,
   ): void {
     const halfW = width * 0.5 + 40;
     for (const barrier of SOIL_BARRIERS) {
@@ -940,7 +953,7 @@ export class TreeCanvasRenderer {
       }
       const broken = game.run.brokenSoilBarriers.includes(barrier.id);
       const nextBiome = getBiomeById(barrier.id + 1);
-      const pulse = 0.65 + Math.sin(this.elapsedSec * 2.8 + barrier.id) * 0.35;
+      const pulse = 0.65 + Math.sin(animSec * 2.8 + barrier.id) * 0.35;
 
       ctx.save();
       if (!broken) {
@@ -994,8 +1007,9 @@ export class TreeCanvasRenderer {
     flow: FlowSnapshot,
     viewTop: number,
     viewBottom: number,
+    animSec: number,
   ): void {
-    const pulse = 0.75 + Math.sin(this.elapsedSec * 2.8) * 0.25;
+    const pulse = 0.75 + Math.sin(animSec * 2.8) * 0.25;
     const rootsBottleneck = flow.bottleneck === 'roots' && !flow.isHarmonicResonance;
 
     for (let id = 1; id <= MAX_ROOT_NODE; id += 1) {
@@ -1078,7 +1092,7 @@ export class TreeCanvasRenderer {
             continue;
           }
           const nod = branch.nodules[n]!;
-          const shimmer = 0.55 + Math.sin(this.elapsedSec * 3.1 + nod.phase) * 0.35;
+          const shimmer = 0.55 + Math.sin(animSec * 3.1 + nod.phase) * 0.35;
           this.glowCache.drawGlow(
             ctx,
             glowKey,
@@ -1165,8 +1179,9 @@ export class TreeCanvasRenderer {
     bottomY: number,
     topY: number,
     halfW: number,
+    animSec: number,
   ): void {
-    const pulse = 0.72 + Math.sin(this.elapsedSec * 2.6) * 0.28;
+    const pulse = 0.72 + Math.sin(animSec * 2.6) * 0.28;
     const isHarmonic = flow.isHarmonicResonance;
     const trunkBottleneck = flow.bottleneck === 'trunk' && !isHarmonic;
     const canopyBottleneck = flow.bottleneck === 'canopy' && !isHarmonic;
@@ -1335,8 +1350,9 @@ export class TreeCanvasRenderer {
     flow: FlowSnapshot,
     viewTop: number,
     viewBottom: number,
+    animSec: number,
   ): void {
-    const pulse = 0.72 + Math.sin(this.elapsedSec * 2.2) * 0.28;
+    const pulse = 0.72 + Math.sin(animSec * 2.2) * 0.28;
     const isCanopyBottleneck = flow.bottleneck === 'canopy' && !flow.isHarmonicResonance;
 
     for (let tier = 1; tier <= 6; tier += 1) {
@@ -1363,7 +1379,7 @@ export class TreeCanvasRenderer {
 
       for (const c of geom.clusters) {
         const sway =
-          Math.sin(this.elapsedSec * 1.1 + c.phase) *
+          Math.sin(animSec * 1.1 + c.phase) *
           (game.settings.reducedMotion ? 0 : 2.6);
         ctx.save();
         ctx.translate(c.x + sway, c.y);
@@ -1390,7 +1406,7 @@ export class TreeCanvasRenderer {
         isCanopyBottleneck && tier === game.run.canopyTier ? 0.38 * pulse : 0.28,
       );
       for (const bloom of geom.blooms) {
-        const bPulse = 0.65 + Math.sin(this.elapsedSec * 2.8 + bloom.phase) * 0.35;
+        const bPulse = 0.65 + Math.sin(animSec * 2.8 + bloom.phase) * 0.35;
         this.glowCache.drawGlow(
           ctx,
           bloom.isDewFruit ? (tier >= 5 ? 'starGold' : 'dew') : 'lumen',
@@ -1503,8 +1519,9 @@ export class TreeCanvasRenderer {
     ctx: CanvasRenderingContext2D,
     event: ActiveWorldEvent,
     nowMs: number,
+    animSec: number,
   ): void {
-    const pulse = 0.78 + Math.sin(this.elapsedSec * 5.2) * 0.22;
+    const pulse = 0.78 + Math.sin(animSec * 5.2) * 0.22;
     const remainingRatio = Math.max(
       0,
       Math.min(1, (event.expiresAt - nowMs) / Math.max(1, event.expiresAt - event.spawnedAt)),

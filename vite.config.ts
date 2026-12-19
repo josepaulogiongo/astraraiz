@@ -36,8 +36,9 @@ export default defineConfig({
     tailwindcss(),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['favicon.svg', 'icons/*.svg', 'icons/*.png'],
+      includeManifestIcons: false,
       manifest: {
+        id: base,
         name: 'AstraRaiz — Árvore-Mundo Bioluminescente',
         short_name: 'AstraRaiz',
         description:
@@ -46,6 +47,7 @@ export default defineConfig({
         start_url: base,
         scope: base,
         display: 'standalone',
+        display_override: ['standalone', 'minimal-ui'],
         orientation: 'any',
         theme_color: '#090714',
         background_color: '#090714',

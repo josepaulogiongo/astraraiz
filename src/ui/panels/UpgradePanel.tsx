@@ -19,6 +19,7 @@ import { isDebugModeEnabled, useGameStore } from '../../store/useGameStore';
 import { BarrierCard } from '../components/BarrierCard';
 import { BuyModeToggle } from '../components/BuyModeToggle';
 import { MilestoneBar } from '../components/MilestoneBar';
+import { usePwaInstall } from '../hooks/usePwaInstall';
 import { GuardiansPanel } from './GuardiansPanel';
 import { JournalAchievementsPanel } from './JournalAchievementsPanel';
 import { MutationsPanel } from './MutationsPanel';
@@ -465,6 +466,7 @@ function SettingsPanel({ onResetConfirm }: { onResetConfirm: () => void }) {
   const debugPrepareEnding = useGameStore((s) => s.debugPrepareEnding);
   const debugUnlockEndless = useGameStore((s) => s.debugUnlockEndless);
   const openEndingRitual = useGameStore((s) => s.openEndingRitual);
+  const pwa = usePwaInstall();
   const [justSaved, setJustSaved] = useState(false);
   const debugEnabled = isDebugModeEnabled();
 
@@ -506,6 +508,45 @@ function SettingsPanel({ onResetConfirm }: { onResetConfirm: () => void }) {
             {t('save.openTransfer')}
           </button>
         </div>
+      </div>
+
+      <div className="rounded-2xl border border-emerald-400/30 bg-emerald-950/20 p-3.5 space-y-2.5">
+        <div className="flex items-center justify-between gap-2 flex-wrap">
+          <h3 className="text-xs font-bold uppercase tracking-wider text-emerald-200">
+            📲 {t('pwa.title')}
+          </h3>
+          <span
+            className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold ${
+              pwa.isOnline
+                ? 'border-emerald-400/40 bg-emerald-500/15 text-emerald-200'
+                : 'border-amber-400/40 bg-amber-500/15 text-amber-200'
+            }`}
+          >
+            {pwa.isOnline ? t('pwa.statusOnline') : t('pwa.statusOffline')}
+          </span>
+        </div>
+
+        <p className="text-[11px] text-slate-300">
+          {pwa.swControlling ? `✓ ${t('pwa.offlineReady')}` : t('pwa.offlinePending')}
+        </p>
+
+        {pwa.isInstalled ? (
+          <div className="rounded-xl border border-emerald-400/45 bg-emerald-500/15 px-3 py-2 text-xs font-bold text-emerald-200 text-center">
+            ✓ {t('pwa.installedBadge')}
+          </div>
+        ) : pwa.canPromptInstall ? (
+          <button
+            type="button"
+            onClick={() => void pwa.promptInstall()}
+            className="w-full min-h-[44px] rounded-xl border border-emerald-400/60 bg-emerald-500/25 hover:bg-emerald-500/35 text-xs font-bold text-white cursor-pointer transition"
+          >
+            📲 {t('pwa.installBtn')}
+          </button>
+        ) : (
+          <p className="text-[10px] text-slate-400 leading-relaxed">
+            {pwa.isIos ? t('pwa.iosHint') : t('pwa.browserHint')}
+          </p>
+        )}
       </div>
 
       <div className="rounded-2xl border border-white/10 bg-white/[0.04] p-3.5 space-y-3">
@@ -750,6 +791,8 @@ function CanopyBranchesAccordion({ canopyTier }: { canopyTier: number }) {
 export function UpgradePanel() {
   const activeTab = useGameStore((s) => s.activeTab);
   const setActiveTab = useGameStore((s) => s.setActiveTab);
+  const sheetSnap = useGameStore((s) => s.sheetSnap);
+  const setSheetSnap = useGameStore((s) => s.setSheetSnap);
   const game = useGameStore((s) => s.game);
   const unreadJournalCount = useGameStore((s) => s.unreadJournalCount);
   const roots = game.run.roots;
@@ -814,8 +857,13 @@ export function UpgradePanel() {
             <button
               key={tab.id}
               type="button"
-              onClick={() => setActiveTab(tab.id)}
-              className={`relative min-h-[42px] rounded-xl px-0.5 text-[9px] font-semibold flex flex-col items-center justify-center gap-0.5 border transition cursor-pointer ${
+              onClick={() => {
+                setActiveTab(tab.id);
+                if (sheetSnap === 'collapsed') {
+                  setSheetSnap('medium');
+                }
+              }}
+              className={`relative min-h-[44px] rounded-xl px-0.5 text-[9px] font-semibold flex flex-col items-center justify-center gap-0.5 border transition cursor-pointer ${
                 active
                   ? 'border-sap/50 bg-sap/18 text-white'
                   : 'border-white/8 bg-white/[0.03] text-slate-400 hover:text-slate-200 hover:bg-white/[0.07]'

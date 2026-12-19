@@ -44,7 +44,7 @@ export function TopHud() {
         : t('bottleneck.canopySaturated');
 
   return (
-    <header className="pt-safe px-2.5 sm:px-3.5 pb-2 pointer-events-none select-none">
+    <header className="pt-safe px-safe pb-2 pointer-events-none select-none">
       <div className="pointer-events-auto rounded-2xl border border-white/12 bg-slate-950/72 backdrop-blur-md shadow-xl px-2.5 sm:px-3 py-2 flex flex-col gap-1.5 min-[900px]:flex-row min-[900px]:items-center min-[900px]:justify-between">
         {/* Resources + Audio Toggle (wraps cleanly on narrow mobile viewports) */}
         <div className="flex flex-col gap-1.5 min-[900px]:flex-row min-[900px]:items-center min-[900px]:gap-4 min-w-0">
@@ -68,7 +68,7 @@ export function TopHud() {
               onClick={toggleMute}
               aria-label={muted ? t('hud.unmute') : t('hud.mute')}
               title={muted ? t('hud.unmute') : t('hud.mute')}
-              className="min-[900px]:hidden min-w-[32px] min-h-[32px] rounded-full border border-white/12 bg-white/5 hover:bg-white/12 text-sm flex items-center justify-center transition cursor-pointer shrink-0"
+              className="min-[900px]:hidden min-w-[40px] min-h-[40px] rounded-full border border-white/12 bg-white/5 hover:bg-white/12 text-sm flex items-center justify-center transition cursor-pointer shrink-0"
             >
               {muted ? '🔇' : '🔊'}
             </button>
