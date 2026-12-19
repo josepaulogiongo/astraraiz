@@ -1,0 +1,982 @@
+{
+  "app": {
+    "title": "AstraRaiz",
+    "subtitle": "Árvore-Mundo Bioluminescente",
+    "loading": "Despertando as raízes...",
+    "phaseStatus": "Edição Completa — 5 Planetas, Final Verdadeiro & Modo Infinito"
+  },
+  "resources": {
+    "lumen": "Lumen",
+    "lumenShort": "LM",
+    "rawSap": "Seiva Bruta",
+    "rawSapShort": "SEIVA",
+    "starDew": "Orvalho Estelar",
+    "starDewShort": "ORV",
+    "pollen": "Pólen Ancestral",
+    "pollenShort": "POL",
+    "cosmicEssence": "Essência Cósmica",
+    "cosmicEssenceShort": "COS"
+  },
+  "sectors": {
+    "roots": "Raízes",
+    "trunk": "Tronco",
+    "canopy": "Copa"
+  },
+  "bottleneck": {
+    "rootsHungry": "Falta Seiva — fortaleça suas Raízes!",
+    "trunkOverloaded": "Tronco sobrecarregado — aumente Vazão do Tronco!",
+    "canopySaturated": "Copa saturada — evolua Conversão da Copa!",
+    "harmonicResonance": "Ressonância Harmônica ativa!",
+    "harmonicBonus": "+{{bonus}}% Lumen global"
+  },
+  "buyModes": {
+    "x1": "x1",
+    "x10": "x10",
+    "x100": "x100",
+    "nextMilestone": "Marco",
+    "max": "Máx"
+  },
+  "actions": {
+    "unlock": "Desbloquear",
+    "upgrade": "Evoluir",
+    "level": "Nv {{level}}",
+    "milestone": "Marco {{target}}",
+    "pulse": "Pulsar",
+    "collect": "Coletar"
+  },
+  "biomes": {
+    "1": "Solo Fértil",
+    "2": "Gruta Micelial",
+    "3": "Aquífero Cristalino",
+    "4": "Veios de Magma",
+    "5": "Manto Etéreo",
+    "6": "Fissura Cósmica"
+  },
+  "canopyTiers": {
+    "1": "Sub-bosque",
+    "2": "Copa das Nuvens",
+    "3": "Estratosfera",
+    "4": "Termosfera",
+    "5": "Órbita Baixa",
+    "6": "Coroa Estelar"
+  },
+  "canopyBonuses": {
+    "1": "Conversão básica de Seiva em Lumen.",
+    "2": "Desbloqueia geração passiva de Orvalho Estelar (+0,1/s) e 4× conversão.",
+    "3": "Aurora Boreal: +15% taxa da Copa por Guardião alocado.",
+    "4": "Condensadores Solares: 2× geração passiva de Orvalho Estelar.",
+    "5": "Anéis Orbitais: 2× extração global de todos os biomas subterrâneos.",
+    "6": "Núcleo Estelar: 2,5× valor de conversão de Lumen e acesso à Coroa Estelar."
+  },
+  "canopyBranches": {
+    "1": "Broto de Vaga-lumes",
+    "2": "Ramo do Crepúsculo",
+    "3": "Folhagem Esmeralda",
+    "4": "Arco de Névoa",
+    "5": "Cálice de Orvalho",
+    "6": "Coroa Dourada",
+    "7": "Pluma Aurora",
+    "8": "Vela de Ozônio",
+    "9": "Ramo Boreal",
+    "10": "Condensador Solar",
+    "11": "Satélite de Pólen",
+    "12": "Antena Celeste",
+    "13": "Anel de Gravidade",
+    "14": "Espiral Orbital",
+    "15": "Asa Luminosa",
+    "16": "Galho da Nebulosa",
+    "17": "Filamento Estelar",
+    "18": "Ponte do Núcleo"
+  },
+  "roots": {
+    "nodes": {
+      "1": "Radícula Superficial",
+      "2": "Raiz de Húmus",
+      "3": "Veio de Musgo",
+      "4": "Rizoma Esmeralda",
+      "5": "Raiz Mestra do Solo",
+      "6": "Hifa Luminescente",
+      "7": "Esporângio Ciano",
+      "8": "Teia Micelial",
+      "9": "Nódulo Fúngico",
+      "10": "Coração Micelial",
+      "11": "Gota Subterrânea",
+      "12": "Veio de Calcário Azul",
+      "13": "Prisma do Aquífero",
+      "14": "Correntezas de Quartzo",
+      "15": "Nascente Turquesa",
+      "16": "Fissura de Basalto",
+      "17": "Raiz de Âmbar Ígneo",
+      "18": "Duto Magmático",
+      "19": "Forja Subterrânea",
+      "20": "Núcleo de Obsidiana",
+      "21": "Filamento Translúcido",
+      "22": "Raiz Sem Peso",
+      "23": "Ressonador Violeta",
+      "24": "Dobras do Manto",
+      "25": "Âncora Dimensional",
+      "26": "Rift Estelar",
+      "27": "Veio de Nebulosa",
+      "28": "Raiz de Supernova",
+      "29": "Horizonte Dourado",
+      "30": "Coração Planetário"
+    }
+  },
+  "barriers": {
+    "soilTitle": "Barreira de Solo",
+    "skyTitle": "Barreira de Altitude",
+    "break": "Romper Barreira",
+    "broken": "Rompida",
+    "locked": "Requisitos pendentes",
+    "tatuDiscount": "Tatu-Cristal ativo: -25% nos requisitos e custo!",
+    "costLabel": "Custo para romper",
+    "reqRootUnlocked": "Desbloquear Nó #{{rootId}}",
+    "reqRootRate": "Produção das Raízes ≥ {{value}}/s",
+    "reqResonanceOrRate": "Ressonância contínua {{sec}}s OU fluxo ≥ {{value}}/s",
+    "reqTrunkPressure": "Tronco Nv {{level}} OU vazão ≥ {{value}}/s",
+    "reqSymphonyOrRate": "Sinfonia ativa OU fluxo ≥ {{value}}/s",
+    "reqMutationsOrRate": "{{count}} Mutações OU fluxo ≥ {{value}}/s",
+    "reqLumenRate": "Taxa de Lumen ≥ {{value}}/s",
+    "reqCanopyDew": "Vazão ≥ {{trunk}}/s e {{dew}} ORV",
+    "reqPeakOrSymphony": "Sinfonia ativa OU {{value}} LM/s",
+    "reqRadiation": "{{mut}} Mutações, Copa Nv {{level}} OU {{value}} LM/s",
+    "reqBalancedFlow": "Ressonância + {{rate}}/s OU fluxo ≥ {{altRate}}/s",
+    "soilLockedHint": "Rompa a barreira {{name}} para cavar mais fundo.",
+    "skyLockedHint": "Rompa a barreira {{name}} para ascender a esta camada.",
+    "soil": {
+      "1": {
+        "name": "Laje Calcária",
+        "desc": "Camada densa de calcário que separa o Solo Fértil da Gruta Micelial."
+      },
+      "2": {
+        "name": "Teia de Esporos Densa",
+        "desc": "Um véu vivo de hifas entrelaçadas antes do Aquífero Cristalino."
+      },
+      "3": {
+        "name": "Selo de Quartzo",
+        "desc": "Cristais pressurizados que exigem forte bombeamento do xilema."
+      },
+      "4": {
+        "name": "Crosta Vulcânica",
+        "desc": "Basalto superaquecido protegendo os caminhos do Manto Etéreo."
+      },
+      "5": {
+        "name": "Membrana Dimensional",
+        "desc": "Fronteira translúcida que guarda a Fissura Cósmica."
+      }
+    },
+    "sky": {
+      "1": {
+        "name": "Dossel Fechado",
+        "desc": "A última barreira de folhagens antes da Copa das Nuvens."
+      },
+      "2": {
+        "name": "Frente de Tempestade",
+        "desc": "Nuvens carregadas que exigem pressão constante e Orvalho Estelar."
+      },
+      "3": {
+        "name": "Camada de Ozônio Denso",
+        "desc": "Faixa atmosférica brilhante que precede a Termosfera."
+      },
+      "4": {
+        "name": "Cinturão de Radiação",
+        "desc": "Correntes energéticas que antecedem a Órbita Baixa."
+      },
+      "5": {
+        "name": "Poço Gravitacional",
+        "desc": "A última provação celeste antes da Coroa Estelar."
+      }
+    }
+  },
+  "guardians": {
+    "title": "Simbiotes & Guardiões",
+    "subtitle": "Automação permanente, passivos e combos de Sinfonia Bioluminescente.",
+    "slots": "Slots Alocados",
+    "assign": "Alocar",
+    "unassign": "Remover",
+    "assignedTo": "Em: {{slot}}",
+    "activate": "Ativar",
+    "activeNow": "Ativo ({{sec}}s)",
+    "ready": "Pronto",
+    "cooldown": "Recarga {{sec}}s",
+    "locked": "Bloqueado",
+    "requiresPlanets": "Requer {{count}} Planetas concluídos",
+    "symphonyTitle": "Sinfonia Bioluminescente",
+    "symphonyIdle": "Ative 2 ou 3 Guardiões de setores diferentes em 10s para disparar o combo!",
+    "symphonyDuo": "DUETO HARMÔNICO ATIVO (+50% global)",
+    "symphonyTriad": "SINFONIA COMPLETA (+150% global)",
+    "symphonyWindow": "Janela de combo: {{sec}}s ({{count}} setor(es))",
+    "triggerSymphony": "Disparar Sinfonia",
+    "sectorFlexible": "Flexível",
+    "sectorGlobal": "Global",
+    "slotRoots": "Bioma {{id}}",
+    "slotTrunk": "Tronco #{{index}}",
+    "slotCanopy": "Copa #{{index}}",
+    "biomeLocked": "Desbloqueie o bioma primeiro",
+    "list": {
+      "micelio_batedor": {
+        "name": "Micélio Batedor",
+        "passive": "Automatiza coleta +15% extração das Raízes",
+        "activeName": "Pulso Micelial",
+        "activeDesc": "4× extração das Raízes por 45s",
+        "synergy": "Com Nautilus Osmótico: dobra a velocidade do tronco!"
+      },
+      "tatu_cristal": {
+        "name": "Tatu-Cristal",
+        "passive": "-15% custo de upgrades nas Raízes",
+        "activeName": "Perfuração Harmônica",
+        "activeDesc": "-25% requisitos e custo de Barreiras de Solo por 30s",
+        "synergy": "Reduz drasticamente a dificuldade das barreiras subterrâneas."
+      },
+      "verme_magma": {
+        "name": "Verme-Magma",
+        "passive": "+40% produção nos Biomas 4–6",
+        "activeName": "Sobrecarga Térmica",
+        "activeDesc": "8× extração das Raízes por 30s",
+        "synergy": "Combina com Válvula Abissal para pico massivo."
+      },
+      "nautilus_osmotico": {
+        "name": "Nautilus Osmótico",
+        "passive": "Automatiza bombeamento +20% vazão do Tronco",
+        "activeName": "Pressão Máxima",
+        "activeDesc": "5× vazão do Tronco por 40s",
+        "synergy": "Drena o Buffer Subterrâneo inteiro em segundos."
+      },
+      "valvula_abissal": {
+        "name": "Válvula Abissal",
+        "passive": "+25% bônus de Ressonância Harmônica",
+        "activeName": "Vórtice Ascendente",
+        "activeDesc": "Iguala vazão do Tronco a 1,5× das Raízes por 35s",
+        "synergy": "Elimina temporariamente o gargalo do Tronco."
+      },
+      "sapo_prisma": {
+        "name": "Sapo-Prisma",
+        "passive": "+10% chance de gota crítica (3× valor)",
+        "activeName": "Chuva Prismática",
+        "activeDesc": "100% de gotas críticas no Tronco por 25s",
+        "synergy": "Multiplica diretamente com a Florada da Copa."
+      },
+      "mariposa_lumen": {
+        "name": "Mariposa-Lumen",
+        "passive": "Automatiza conversão +15% valor de Lumen",
+        "activeName": "Florada Instantânea",
+        "activeDesc": "4× taxa e valor da Copa por 45s",
+        "synergy": "Fecha o trio clássico Raiz → Tronco → Copa."
+      },
+      "beija_estrela": {
+        "name": "Beija-Estrela",
+        "passive": "+30% geração de Orvalho Estelar",
+        "activeName": "Néctar Celeste",
+        "activeDesc": "Converte 10% do Buffer da Copa em Orvalho + 6× Lumen por 20s",
+        "synergy": "Ótimo para romper Barreiras de Altitude."
+      },
+      "coruja_eclipse": {
+        "name": "Coruja-Eclipse",
+        "passive": "+25% eficiência de Progresso Offline",
+        "activeName": "Memória Noturna",
+        "activeDesc": "Concede instantaneamente 15 min de produção offline",
+        "synergy": "Excelente em sessões curtas (recarga 20 min)."
+      },
+      "golem_raiz": {
+        "name": "Golem de Raiz",
+        "passive": "-20% custo de upgrades no setor alocado",
+        "activeName": "Enraizamento",
+        "activeDesc": "3× eficiência do setor + desconto extra de 15% por 60s",
+        "synergy": "Ideal antes de investir muito Lumen."
+      },
+      "medusa_eter": {
+        "name": "Medusa-Éter",
+        "passive": "+15% velocidade de recarga de todos os Guardiões",
+        "activeName": "Elo Simbiótico",
+        "activeDesc": "Dispara 30% do efeito ativo dos demais Guardiões alocados",
+        "synergy": "Multiplicador de combos de fim de jogo."
+      },
+      "fenix_semente": {
+        "name": "Fênix-Semente",
+        "passive": "+20% ganho de Pólen e Essência Cósmica",
+        "activeName": "Aurora Estelar",
+        "activeDesc": "10× produção global por 30s",
+        "synergy": "Desbloqueada após concluir 2 Planetas."
+      }
+    }
+  },
+  "events": {
+    "alert": "Evento Raro: {{name}}!",
+    "tapProgress": "Toque no ritmo: {{done}}/{{total}}",
+    "jumpHint": "Ir até evento",
+    "bioluminescent_spore": {
+      "name": "Esporo Bioluminescente",
+      "reward": "+{{amount}} LM (Esporo!)"
+    },
+    "dew_comet": {
+      "name": "Cometa de Orvalho",
+      "reward": "3× Global por 60s!"
+    },
+    "resonance_node": {
+      "name": "Nó de Ressonância",
+      "reward": "-20% recarga dos Guardiões!"
+    }
+  },
+  "tabs": {
+    "tree": "Árvore",
+    "roots": "Raízes",
+    "canopy": "Copa",
+    "guardians": "Guardiões",
+    "mutations": "Mutações",
+    "planets": "Cosmos",
+    "journal": "Diário",
+    "settings": "Ajustes"
+  },
+  "jump": {
+    "canopy": "Copa",
+    "trunk": "Tronco",
+    "roots": "Raízes",
+    "bottleneck": "Gargalo"
+  },
+  "hud": {
+    "perSec": "/s",
+    "lumenRate": "+{{rate}}/s",
+    "sapBuffer": "Reserva Sub.",
+    "canopyBuffer": "Reserva Copa",
+    "mute": "Silenciar áudio",
+    "unmute": "Ativar áudio",
+    "resonanceShort": "Ressonância +{{bonus}}%",
+    "shiftMaxHint": "Shift: Máx"
+  },
+  "panel": {
+    "flowChain": "Fluxo da Cadeia",
+    "trunkTitle": "Tronco / Xilema",
+    "trunkDesc": "Bombeia Seiva Bruta das raízes até a copa em tempo real.",
+    "canopyTitle": "Copa Fotossintética",
+    "canopyDesc": "Converte a Seiva acumulada em Lumen luminoso.",
+    "nextCanopyTier": "Próxima Camada da Copa",
+    "unlockCanopyTier": "Ascender para {{tier}}",
+    "canopyTierUnlocked": "Camada ativa: {{tier}} ({{altitude}})",
+    "dewUnlockedHint": "Desbloqueia geração passiva de Orvalho Estelar (+0,1/s) e 4× conversão!",
+    "canopyBranchesTitle": "Ramos da Altitude",
+    "allCanopyComplete": "Todas as 6 Camadas da Copa alcançadas! O Núcleo Estelar aguarda.",
+    "allRootsComplete": "Todos os 6 Biomas Subterrâneos e 30 Nós catalogados!",
+    "bottleneckBadge": "Gargalo",
+    "nextNodeLocked": "Desbloqueie o nó anterior primeiro.",
+    "tapToPulse": "Toque na árvore ou use Pulsar",
+    "contribution": "{{pct}}% da extração",
+    "expandSheet": "Expandir painel",
+    "collapseSheet": "Recolher painel"
+  },
+  "settings": {
+    "title": "Ajustes da Árvore-Mundo",
+    "notation": "Notação Numérica",
+    "notationShort": "Curta (K/M/B)",
+    "notationScientific": "Científica",
+    "notationEngineering": "Engenharia",
+    "audio": "Áudio Procedural",
+    "sfxVolume": "Volume dos Efeitos",
+    "ambientVolume": "Volume do Ambiente",
+    "ambientHint": "Drone orgânico suave que muda de tom conforme o bioma ou altitude.",
+    "muted": "Silenciar tudo",
+    "accessibility": "Conforto & Performance",
+    "reducedMotion": "Reduzir movimento e tremores",
+    "batterySaver": "Economia de bateria (30fps / menos partículas)",
+    "shortcutsTitle": "Atalhos no PC",
+    "shortcutMove": "Mover câmera pela árvore",
+    "shortcutPulse": "Pulsar o setor visível",
+    "shortcutBottleneck": "Saltar para o gargalo",
+    "shortcutTabs": "Alternar abas do painel (1–7)",
+    "shortcutShift": "Pré-visualizar compra Máx",
+    "resetRun": "Reiniciar jornada atual",
+    "resetConfirm": "Confirmar reinício",
+    "cancel": "Cancelar"
+  },
+  "offline": {
+    "welcomeBack": "Bem-vindo de volta",
+    "noAdsBadge": "Sem anúncios • 100% justo",
+    "awayFor": "Tempo ausente: {{duration}}",
+    "efficiency": "Eficiência offline: {{pct}}%",
+    "capReached": "Teto offline atingido ({{hours}}h)",
+    "lumenEarned": "Lumen sintetizado",
+    "dewEarned": "Orvalho coletado",
+    "harmonicActive": "Ressonância Harmônica esteve ativa!",
+    "bottleneckLabel": "Gargalo durante ausência: {{sector}}",
+    "collect": "Coletar"
+  },
+  "pollination": {
+    "title": "Polinização — Outono Ancestral",
+    "subtitle": "A Árvore-Mundo libera esporos dourados pelos céus e renasce mais forte.",
+    "currentPollen": "Pólen disponível",
+    "lifetimeBonus": "Bônus vitalício: +{{pct}}% global",
+    "projectedBonus": "Após polinizar: +{{pct}}% global",
+    "pendingGain": "+{{amount}} POL nesta run",
+    "nextPollenAt": "Próximo POL em {{amount}} LM na run",
+    "minRequirement": "Acumule 1 B de Lumen na run atual para liberar a 1ª Polinização.",
+    "action": "Polinizar Agora",
+    "modalTitle": "Confirmar Polinização",
+    "modalSubtitle": "Você colherá +{{amount}} Pólen Ancestral (POL) para a Árvore de Mutações.",
+    "resetsTitle": "Reseta nesta run",
+    "resetsList": "Lumen, Seiva, Orvalho, níveis de Raízes, Tronco e Copa, e Barreiras da run atual.",
+    "keepsTitle": "Permanece para sempre",
+    "keepsList": "Guardiões e seus níveis, Pólen Ancestral, Mutações, Conquistas, Diário Botânico e histórico de Barreiras.",
+    "headstartNote": "Largada na próxima run: Nós 1–{{roots}} abertos e {{lumen}} LM iniciais.",
+    "cancel": "Agora não",
+    "confirm": "Polinizar (+{{amount}} POL)"
+  },
+  "mutations": {
+    "title": "Árvore de Mutações",
+    "subtitle": "Evoluções permanentes forjadas com Pólen Ancestral.",
+    "tier": "Nível {{tier}}",
+    "maxed": "MÁXIMO",
+    "lockedReq": "Requer: {{names}}",
+    "buy": "Evoluir",
+    "symphonyLockedHint": "Desbloqueie 'Botão Sinfonia' na aba Mutações (Simbiose) para ativar combos em 1 clique.",
+    "goToMutations": "Ir para Mutações",
+    "automationTitle": "Automação Inteligente",
+    "autoBuyerLabel": "Auto-Comprador Inteligente",
+    "autoBuyerModes": {
+      "off": "Desligado",
+      "bottleneck": "Seguir Gargalo",
+      "cheapest": "Barato Primeiro"
+    },
+    "autoBreakLabel": "Auto-Quebra de Barreiras já vencidas",
+    "autoBreakHint": "Rompe automaticamente barreiras conquistadas em runs anteriores assim que os requisitos forem atendidos.",
+    "branches": {
+      "roots": {
+        "name": "Raiz",
+        "desc": "Extração profunda, descontos e largada acelerada."
+      },
+      "xylem": {
+        "name": "Xilema",
+        "desc": "Pressão do tronco, Ressonância Harmônica e 2º slot."
+      },
+      "canopy": {
+        "name": "Copa",
+        "desc": "Conversão estelar, Orvalho, Pólen e slots da Copa."
+      },
+      "symbiosis": {
+        "name": "Simbiose",
+        "desc": "Automação inteligente, Botão Sinfonia e progresso offline."
+      }
+    },
+    "nodes": {
+      "root_vitality": {
+        "name": "Vitalidade Subterrânea",
+        "desc": "+50% produção de todas as Raízes por nível."
+      },
+      "root_cost_reduction": {
+        "name": "Solo Maleável",
+        "desc": "-5% custo de upgrades e desbloqueio das Raízes por nível."
+      },
+      "root_headstart_3": {
+        "name": "Semente Enraizada",
+        "desc": "Começa novas runs já com os Nós de Raiz 1–3 desbloqueados."
+      },
+      "root_milestone_power": {
+        "name": "Nódulos Ancestrais",
+        "desc": "+15% potência nos Marcos (Nv 10+) das Raízes por nível."
+      },
+      "root_headstart_5": {
+        "name": "Solo Fértil Nativo",
+        "desc": "Começa novas runs com todos os Nós de Solo Fértil (1–5) abertos."
+      },
+      "root_deep_synergy": {
+        "name": "Rede Micorrízica",
+        "desc": "+10% produção de Raízes por nó desbloqueado por nível."
+      },
+      "root_starting_lumen": {
+        "name": "Reserva de Âmbar",
+        "desc": "Começa novas runs com 500 × 10^(Nv-1) LM."
+      },
+      "xylem_pressure": {
+        "name": "Pressão Osmótica",
+        "desc": "+50% vazão do Tronco por nível."
+      },
+      "xylem_cost_reduction": {
+        "name": "Vasos Elásticos",
+        "desc": "-5% custo de upgrades do Tronco por nível."
+      },
+      "harmonic_boost_1": {
+        "name": "Ressonância Plena",
+        "desc": "Amplia o bônus de Ressonância Harmônica de +20% para +50%."
+      },
+      "trunk_slot_2": {
+        "name": "Câmara Osmótica Dupla",
+        "desc": "Desbloqueia o 2º Slot de Guardião no Tronco."
+      },
+      "harmonic_boost_2": {
+        "name": "Harmonia Suprema",
+        "desc": "Amplia o bônus de Ressonância Harmônica de +50% para +100%."
+      },
+      "harmonic_tolerance": {
+        "name": "Equilíbrio Flexível",
+        "desc": "+3% de tolerância na Ressonância Harmônica por nível."
+      },
+      "xylem_buffer_surge": {
+        "name": "Reservatório Abissal",
+        "desc": "+25% vazão do Tronco e 2× capacidade dos buffers por nível."
+      },
+      "canopy_luminance": {
+        "name": "Fotossíntese Dourada",
+        "desc": "+50% taxa da Copa e +25% valor de conversão de Lumen por nível."
+      },
+      "canopy_cost_reduction": {
+        "name": "Galhos Férteis",
+        "desc": "-5% custo de upgrades da Copa por nível."
+      },
+      "canopy_dew_surge": {
+        "name": "Condensação Celeste",
+        "desc": "+40% Orvalho Estelar e +0,02 ORV/s base mesmo na Copa 1 por nível."
+      },
+      "canopy_slot_2": {
+        "name": "Ninho Elevado",
+        "desc": "Desbloqueia o 2º Slot de Guardião na Copa."
+      },
+      "pollen_harvest": {
+        "name": "Flora Abundante",
+        "desc": "+30% Pólen Ancestral ganho ao Polinizar por nível."
+      },
+      "canopy_slot_3": {
+        "name": "Santuário Estelar",
+        "desc": "Desbloqueia o 3º Slot de Guardião na Copa."
+      },
+      "canopy_crit_bloom": {
+        "name": "Florada Prismática",
+        "desc": "+8% chance base de gota crítica (3×) por nível."
+      },
+      "offline_efficiency": {
+        "name": "Sonho Nutritivo",
+        "desc": "+5% eficiência de Progresso Offline por nível (85% → 115%, até 125% com Coruja-Eclipse)."
+      },
+      "symphony_button": {
+        "name": "Botão Sinfonia",
+        "desc": "Desbloqueia o botão de 1 clique para disparar combos de Guardiões."
+      },
+      "offline_cap": {
+        "name": "Memória Estendida",
+        "desc": "+12h de teto de Progresso Offline por nível (12h → 72h)."
+      },
+      "auto_buyer": {
+        "name": "Auto-Comprador Inteligente",
+        "desc": "Compra upgrades automaticamente (Nv1: 1,5s, Nv2: 0,75s, Nv3: 0,35s + abre novos nós)."
+      },
+      "auto_break_barriers": {
+        "name": "Erosão Ancestral",
+        "desc": "Quebra automaticamente barreiras já vencidas em runs anteriores."
+      },
+      "guardian_cooldown_mastery": {
+        "name": "Pulso Acelerado",
+        "desc": "+12% velocidade de recarga de todos os Guardiões por nível."
+      },
+      "event_magnet": {
+        "name": "Atração Bioluminescente",
+        "desc": "Eventos raros 25% mais frequentes e +50% recompensa por nível."
+      }
+    }
+  },
+  "achievements": {
+    "title": "Conquistas",
+    "subtitle": "Cada conquista concede +3% cumulativo global.",
+    "bonusTotal": "Bônus atual: ×{{mult}} ({{count}}/{{total}})",
+    "toastBonus": "Conquista desbloqueada! (+3% global)",
+    "secretTitle": "Conquista Secreta",
+    "secretDesc": "Continue explorando a Árvore-Mundo para revelar este segredo.",
+    "unlocked": "Conquistada",
+    "categories": {
+      "all": "Todas",
+      "roots": "Raízes",
+      "canopy": "Copa",
+      "flow": "Fluxo",
+      "economy": "Lumen",
+      "guardians": "Guardiões",
+      "prestige": "Ciclos"
+    },
+    "items": {
+      "root_node_2": { "name": "Primeira Ramificação", "desc": "Desbloqueie o Nó de Raiz #2." },
+      "root_node_5": { "name": "Mestre do Solo Fértil", "desc": "Alcance o Nó de Raiz #5." },
+      "root_node_10": { "name": "Coração Micelial", "desc": "Alcance o Nó de Raiz #10." },
+      "root_node_15": { "name": "Nascente Turquesa", "desc": "Alcance o Nó de Raiz #15." },
+      "root_node_20": { "name": "Forja Profunda", "desc": "Alcance o Nó de Raiz #20." },
+      "root_node_25": { "name": "Âncora do Manto", "desc": "Alcance o Nó de Raiz #25." },
+      "root_node_30": { "name": "Coração Planetário", "desc": "Alcance o Nó de Raiz #30." },
+      "root_level_100": { "name": "Raiz Centenária", "desc": "Leve qualquer Nó de Raiz ao nível 100." },
+      "canopy_tier_2": { "name": "Acima das Nuvens", "desc": "Alcance a Copa das Nuvens (Camada 2)." },
+      "canopy_tier_3": { "name": "Dança da Aurora", "desc": "Alcance a Estratosfera (Camada 3)." },
+      "canopy_tier_4": { "name": "Limiar do Espaço", "desc": "Alcance a Termosfera (Camada 4)." },
+      "canopy_tier_5": { "name": "Anéis Orbitais", "desc": "Alcance a Órbita Baixa (Camada 5)." },
+      "canopy_tier_6": { "name": "Coroa Estelar", "desc": "Alcance a Coroa Estelar (Camada 6)." },
+      "trunk_level_50": { "name": "Xilema de Ferro", "desc": "Leve o Tronco ao nível 50." },
+      "canopy_level_50": { "name": "Florada Eterna", "desc": "Leve a Copa ao nível 50." },
+      "manual_pulse_10": { "name": "Toque Orgânico", "desc": "Realize 10 pulsos manuais na árvore." },
+      "harmonic_first": { "name": "Primeiro Acorde", "desc": "Mantenha Ressonância Harmônica por 5 segundos." },
+      "harmonic_60s": { "name": "Equilíbrio Vivo", "desc": "Mantenha Ressonância Harmônica por 60 segundos." },
+      "harmonic_300s": { "name": "Maestria do Fluxo", "desc": "Mantenha Ressonância Harmônica por 5 minutos contínuos." },
+      "barriers_first": { "name": "Fenda Aberta", "desc": "Rompa sua primeira Barreira Estratégica." },
+      "barriers_10": { "name": "Sem Fronteiras", "desc": "Rompa todas as 10 Barreiras Estratégicas." },
+      "lumen_1k": { "name": "Fagulha Inicial", "desc": "Acumule 1.000 LM no total histórico." },
+      "lumen_1m": { "name": "Brilho Noturno", "desc": "Acumule 1 M LM no total histórico." },
+      "lumen_1b": { "name": "Farol da Floresta", "desc": "Acumule 1 B LM no total histórico." },
+      "lumen_1t": { "name": "Sol Subterrâneo", "desc": "Acumule 1 T LM no total histórico." },
+      "lumen_1qi": { "name": "Energia Estelar", "desc": "Acumule 1 Qi LM no total histórico." },
+      "lumen_1dc": { "name": "Mar de Luz", "desc": "Acumule 1 Dc LM no total histórico." },
+      "stardew_100": { "name": "Cálice Celeste", "desc": "Reúna 100 de Orvalho Estelar simultaneamente." },
+      "guardian_1": { "name": "Primeiro Elo", "desc": "Desbloqueie 1 Simbiote Guardião." },
+      "guardian_3": { "name": "Trio Simbiótico", "desc": "Desbloqueie 3 Guardiões." },
+      "guardian_6": { "name": "Conselho da Floresta", "desc": "Desbloqueie 6 Guardiões." },
+      "guardian_11": { "name": "Arca Viva", "desc": "Desbloqueie 11 Guardiões." },
+      "symphony_1": { "name": "Eco Bioluminescente", "desc": "Ative 1 Sinfonia Bioluminescente." },
+      "symphony_10": { "name": "Maestro Natural", "desc": "Ative 10 Sinfonias Bioluminescentes." },
+      "symphony_50": { "name": "Regente Estelar", "desc": "Ative 50 Sinfonias Bioluminescentes." },
+      "pollinate_1": { "name": "Primeiro Outono", "desc": "Realize sua 1ª Polinização." },
+      "pollinate_5": { "name": "Ciclo Perene", "desc": "Realize 5 Polinizações." },
+      "pollinate_15": { "name": "Floresta Imortal", "desc": "Realize 15 Polinizações." },
+      "pollen_100": { "name": "Colheita Dourada", "desc": "Acumule 100 Pólens Ancestrais no total histórico." },
+      "mutations_5": { "name": "Semente Adaptada", "desc": "Alcance 5 níveis totais na Árvore de Mutações." },
+      "mutations_20": { "name": "Evolução Plena", "desc": "Alcance 20 níveis totais na Árvore de Mutações." },
+      "mutations_branch_complete": { "name": "Ramo Florescido", "desc": "Desbloqueie todos os 7 nós de um mesmo ramo de mutações." },
+      "events_1": { "name": "Reflexo Rápido", "desc": "Capture seu primeiro Evento Raro na tela." },
+      "events_all_types": { "name": "Caçador de Prodígios", "desc": "Capture Esporo, Cometa e Nó de Ressonância." },
+      "spores_50": { "name": "Sussurro dos Esporos", "desc": "Capture 50 Esporos Bioluminescentes." }
+    }
+  },
+  "journal": {
+    "title": "Diário Botânico",
+    "subtitle": "Fragmentos da memória da Árvore-Mundo revelados organicamente.",
+    "progress": "{{unlocked}}/{{total}} registros descobertos",
+    "tabAchievements": "Conquistas",
+    "tabJournal": "Diário",
+    "toastUnlocked": "Nova entrada no Diário Botânico!",
+    "locked": "Registro selado",
+    "chapters": {
+      "origin": "Origem",
+      "depths": "Profundezas",
+      "skies": "Ascensão",
+      "symbiosis": "Simbiose",
+      "cycles": "Ciclos",
+      "cosmos": "Cosmos"
+    },
+    "entries": {
+      "entry_awakening": {
+        "title": "O Primeiro Pulso",
+        "hint": "Já disponível desde o despertar.",
+        "body": "Na penumbra silenciosa da crosta primordial, uma única radícula acordou com sede de luz. Cada gota de seiva que sobe pelo xilema não é simples nutriente: é memória líquida guardada pela terra antes que existissem céus.\n\nEnquanto suas raízes tateiam o escuro e seu broto busca o alto, uma pergunta ecoa em cada anel do tronco: até onde uma árvore pode crescer quando aprende a beber estrelas?"
+      },
+      "entry_biome_1_barrier": {
+        "title": "Além do Calcário",
+        "hint": "Rompa a Barreira Laje Calcária.",
+        "body": "A Laje Calcária cedeu com um estalo grave, e o ar mudou de imediato: úmido, adocicado e tomado por filamentos ciano que piscam em resposta ao toque das raízes.\n\nA rede fúngica aqui embaixo não compete conosco. Ela murmura rotas antigas por onde outras árvores já sonharam descer."
+      },
+      "entry_biome_2_barrier": {
+        "title": "Águas que Lembram Luz",
+        "hint": "Rompa a Barreira Teia de Esporos Densa.",
+        "body": "Sob a teia densa de hifas abriu-se um mar subterrâneo de cristal líquido. Cada bolha que sobe até o tronco carrega prismas minúsculos que refratam nosso próprio brilho esmeralda em milhares de tons turquesa.\n\nAqui aprendemos que velocidade sem equilíbrio é apenas desperdício: o rio subterrâneo respeita apenas quem mantém o fluxo harmônico."
+      },
+      "entry_biome_3_barrier": {
+        "title": "O Coração Quente da Terra",
+        "hint": "Rompa a Barreira Selo de Quartzo.",
+        "body": "Quando o Selo de Quartzo partiu-se, o frio das cavernas cedeu lugar ao pulsar lento do magma. Em vez de queimar nossas raízes, o calor despertou veios de âmbar fossilizado capazes de acelerar a seiva como nunca antes.\n\nO planeta está vivo muito abaixo dos nossos pés — e parece reconhecer o chamado do tronco."
+      },
+      "entry_biome_4_barrier": {
+        "title": "Onde o Peso Desaparece",
+        "hint": "Rompa a Barreira Crosta Vulcânica.",
+        "body": "Abaixo do basalto negro, a gravidade hesita. Partículas violetas sobem devagar pelas fendas como se quisessem cair para dentro do céu, e as raízes mais profundas crescem em espirais leves como plumas.\n\nQuanto mais fundo escavamos, mais perto parecemos estar da mesma força que sustenta as estrelas."
+      },
+      "entry_biome_5_barrier": {
+        "title": "A Fissura Estelar",
+        "hint": "Rompa a Barreira Membrana Dimensional.",
+        "body": "Ao atravessar a Membrana Dimensional, o subsolo deixou de ser pedra e tornou-se abismo estrelado. Poeira dourada envolve cada filamento da raiz como se a noite cósmica tivesse se escondido no centro do mundo.\n\nNão estamos mais apenas crescendo para cima ou para baixo — estamos costurando o céu à terra."
+      },
+      "entry_biome_6_heart": {
+        "title": "O Coração Planetário",
+        "hint": "Desbloqueie o Nó de Raiz #30.",
+        "body": "Enfim, as raízes abraçaram o núcleo dormente do planeta. Seu pulso ressoa em perfeita sintonia com cada folha da Copa, fechando o circuito vivo que uniu profundidade e altitude.\n\nA Árvore-Mundo está pronta para lembrar quem ela realmente é."
+      },
+      "entry_canopy_2": {
+        "title": "A Primeira Nuvem",
+        "hint": "Alcance a Copa das Nuvens (Camada 2).",
+        "body": "Acima do dossel fechado, a névoa dourada condensou-se nas pontas dos ramos em gotas frias e brilhantes: o primeiro Orvalho Estelar.\n\nPela primeira vez a copa não apenas devolve Lumen ao mundo — ela colhe luz diretamente da atmosfera."
+      },
+      "entry_canopy_3": {
+        "title": "Véu de Aurora",
+        "hint": "Alcance a Estratosfera (Camada 3).",
+        "body": "Na Estratosfera silenciosa, cortinas verdes e índigo dançam entre nossos galhos mais altos. Os Guardiões parecem respirar mais fundo aqui, trocando sinais luminosos diretamente com o campo magnético do planeta.\n\nA árvore já não é mais parte da paisagem; ela é o horizonte."
+      },
+      "entry_canopy_4": {
+        "title": "Sussurros do Vácuo",
+        "hint": "Alcance a Termosfera (Camada 4).",
+        "body": "O azul profundo dissolveu-se em negro sereno, pontilhado por constelações imóveis. Condensadores solares brotam naturalmente onde antes havia folhas, bebendo radiação pura e transformando-a em calma fluorescência.\n\nEm volta do tronco, anéis discretos de pólen começam a orbitar."
+      },
+      "entry_canopy_5": {
+        "title": "A Curvatura do Lar",
+        "hint": "Alcance a Órbita Baixa (Camada 5).",
+        "body": "Olhando para baixo, já é possível ver o arco luminoso do planeta inteiro envolto em nuvens. Todo o ecossistema lá embaixo responde ao ritmo da seiva que agora percorre milhares de quilômetros sem hesitar.\n\nO solo e o céu tornaram-se dois polos do mesmo organismo."
+      },
+      "entry_canopy_6": {
+        "title": "Coroa do Núcleo Estelar",
+        "hint": "Alcance a Coroa Estelar (Camada 6).",
+        "body": "Na nebulosa dourada acima da órbita, repousa uma esfera silenciosa de luz antiga: o Núcleo Estelar. Ele desperta devagar ao toque dos nossos galhos mais altos.\n\nEm breve, uma única árvore será capaz de semear o cosmos inteiro."
+      },
+      "entry_first_guardian": {
+        "title": "O Primeiro Pacto",
+        "hint": "Desbloqueie seu primeiro Simbiote Guardião.",
+        "body": "Não crescemos sozinhos. Uma criatura bioluminescente aproximou-se do fluxo de seiva e ofereceu sua cadência em troca de abrigo.\n\nAssim nasce a simbiose: quando diferentes vidas compartilham o mesmo pulso, até o tempo de descanso passa a trabalhar a favor da floresta."
+      },
+      "entry_first_symphony": {
+        "title": "Quando Tudo Canta Junto",
+        "hint": "Dispare sua primeira Sinfonia Bioluminescente.",
+        "body": "Por alguns segundos mágicos, raízes, tronco e copa ressoaram na mesma frequência. Uma onda de luz atravessou toda a árvore como um acorde tocado por cordas vivas.\n\nNaquele instante, não havia gargalos — apenas música."
+      },
+      "entry_first_pollination": {
+        "title": "O Primeiro Outono",
+        "hint": "Realize sua 1ª Polinização.",
+        "body": "As folhas soltaram-se não por morte, mas por promessa. Milhões de esporos dourados dançaram pelo céu levando consigo a lembrança exata de cada barreira vencida.\n\nQuando a nova radícula acordou, ela já conhecia o caminho de volta à luz — e sorriu ao começar muito mais rápido."
+      },
+      "entry_mutations_awakened": {
+        "title": "Memória Escrita na Seiva",
+        "hint": "Alcance 5 níveis na Árvore de Mutações.",
+        "body": "Cada Polinização inscreve lições permanentes na estrutura genética da Árvore-Mundo. Os ramos crescem mais sábios, os guardiões ganham novos refúgios e o próprio fluxo aprende a se auto-organizar.\n\nA repetição cede espaço à estratégia pura."
+      },
+      "entry_planet_gaia_complete": {
+        "title": "A Primeira Semente Estelar",
+        "hint": "Conclua Gaia Primordial e forje a 1ª Semente Estelar.",
+        "body": "Ao tocar simultaneamente o Coração Planetário e a Coroa Estelar, Gaia não se encerrou — ela floresceu em uma semente de luz dourada.\n\nPela primeira vez na história do cosmos, a Árvore-Mundo olhou para as estrelas e soube que podia semear outros horizontes."
+      },
+      "entry_planet_cristalia": {
+        "title": "Ecos de Cristália",
+        "hint": "Viaje para o planeta Cristália.",
+        "body": "Em Cristália, a seiva brilha como quartzo líquido e cada raiz extrai três vezes mais energia. O desafio não está na terra, mas no tronco: somente um xilema magistral suporta o peso dessa luz.\n\nOs prismas subterrâneos guardam o 2º Fragmento do Núcleo."
+      },
+      "entry_planet_ignis": {
+        "title": "Forja de Ignis-IV",
+        "hint": "Viaje para o planeta Ignis-IV.",
+        "body": "Sob céus incandescentes, a copa converte seiva em ritmo frenético. Mas apenas aqueles que mantêm o fluxo em harmonia quase perfeita desbloqueiam o verdadeiro esplendor solar.\n\nDas cinzas luminosas renascerá a Fênix-Semente."
+      },
+      "entry_planet_vespera": {
+        "title": "Gravidade de Vespera",
+        "hint": "Viaje para o planeta Vespera Gravitacional.",
+        "body": "Em Vespera, a gravidade puxa de volta cada ramo e os custos escalam com severidade — porém cada Polinização devolve três vezes mais Pólen Ancestral.\n\nAqui, o tempo e os ciclos tornam-se uma dança veloz."
+      },
+      "entry_planet_eter": {
+        "title": "Maré da Nebulosa Éter",
+        "hint": "Viaje para a Nebulosa Éter.",
+        "body": "O quinto mundo não obedece a uma única lei: a cada cinco minutos, suas marés alternam entre Lua, Sol e Éter. Todo o domínio construído em Gaia, Cristália, Ignis-IV e Vespera é posto à prova.\n\nReunir o 5º Fragmento abrirá a Ponte Estelar."
+      },
+      "entry_true_ending": {
+        "title": "A Galáxia-Árvore",
+        "hint": "Desperte o Núcleo Estelar.",
+        "body": "Os cinco pulsos convergiram em um único acorde. As raízes mais fundas e os ramos mais altos uniram-se em uma espiral de luz viva que abraçou toda a nebulosa.\n\nO fim da jornada foi apenas a primeira florada da eternidade."
+      }
+    }
+  },
+  "planets": {
+    "title": "Mapa Galáctico & Núcleo Estelar",
+    "subtitle": "Lançando Sementes Estelares você conquista Fragmentos do Núcleo e multiplica o Fluxo Estelar Passivo.",
+    "fragmentsLabel": "Fragmentos do Núcleo: {{count}}/5",
+    "passiveFlowLabel": "Fluxo Estelar Passivo: {{mult}}× global",
+    "activeTag": "Ativo",
+    "completedTag": "Concluído",
+    "lockedTag": "Bloqueado",
+    "unlockHint": "Conclua {{prev}} para liberar este mundo.",
+    "modifierLabel": "Modificador Único",
+    "relicLabel": "Relíquia Permanente",
+    "recordBestLps": "Recorde: {{value}} LM/s",
+    "recordBestTime": "Melhor tempo: {{time}}",
+    "recordCompletions": "Conquistas: {{count}}×",
+    "eterPhaseTitle": "Ciclo Celeste de Éter",
+    "eterPhaseTimer": "Próxima fase em {{sec}}s",
+    "eterPhases": {
+      "lunar": "Fase Lunar · 3× Raízes, Tronco denso (÷2)",
+      "solar": "Fase Solar · 4× Copa, Ressonância estrita (≤10%) → 3×",
+      "ethereal": "Fase Etérea · 3× Pólen e 2× recarga de Guardiões"
+    },
+    "awakeningTitle": "Forjar Semente Estelar",
+    "awakeningReady": "Pronto para despertar {{planet}} e lançar a Semente Estelar!",
+    "awakeningReqRoot": "Alcançar Nó de Raiz #{{root}}",
+    "awakeningReqCanopy": "Alcançar Camada da Copa {{tier}}/6",
+    "awakeningReqLumen": "Lumen ≥ {{value}}",
+    "awakeningReqDew": "Orvalho Estelar ≥ {{value}}",
+    "awakeningCosReward": "Recompensa: +{{cos}} COS",
+    "awakeningFragmentReward": "+ 1 Fragmento do Núcleo!",
+    "launchSeed": "Lançar Semente Estelar",
+    "launchSeedTo": "Semear {{planet}} (+{{cos}} COS)",
+    "travelBtn": "Viajar para {{planet}}",
+    "travelHint": "Viajar reinicia apenas a run atual (preserva Guardiões, Mutações, Conquistas e COS).",
+    "bridgeTitle": "Ponte Estelar — Final Verdadeiro",
+    "bridgeSubtitle": "Todos os 5 Fragmentos reunidos! Canalize energia até 100% para despertar o Núcleo Estelar.",
+    "bridgeCharge": "Carga da Ponte: {{pct}}%",
+    "bridgePulse": "Pulsar Ponte (+5%)",
+    "bridgeOpenRitual": "✨ Despertar o Núcleo Estelar",
+    "cosmicUpgradesTitle": "Melhorias do Núcleo Estelar (COS)",
+    "cosmicUpgradesSubtitle": "Cada COS não gasta concede +25% global passivo.",
+    "buyCosmic": "Evoluir",
+    "cosmicMaxed": "MÁXIMO",
+    "autoPollinateTitle": "Auto-Polinização (Relíquia de Vespera)",
+    "autoPollinateLabel": "Ativar Auto-Polinização automática",
+    "autoPollinateHint": "Poliniza sozinho quando o ganho atingir {{mult}}× o Pólen histórico.",
+    "list": {
+      "gaia": {
+        "name": "Gaia Primordial",
+        "subtitle": "Berço da Árvore-Mundo",
+        "modifierTitle": "Equilíbrio Clássico",
+        "modifierDesc": "Curva padrão ideal para dominar Raízes, Tronco, Copa e Mutações.",
+        "relicTitle": "1º Fragmento + Viagem Planetária",
+        "relicDesc": "Libera Essência Cósmica (COS) e o Mapa Galáctico."
+      },
+      "cristalia": {
+        "name": "Cristália",
+        "subtitle": "Cavernas de Quartzo Líquido",
+        "modifierTitle": "Seiva Densa",
+        "modifierDesc": "Raízes produzem 3× mais, mas o Tronco exige 2× mais pressão.",
+        "relicTitle": "2º Fragmento + Refração Eterna",
+        "relicDesc": "Todas as gotas críticas valem 5× globalmente."
+      },
+      "ignis": {
+        "name": "Ignis-IV",
+        "subtitle": "Forja Solar Ancestral",
+        "modifierTitle": "Sobrecarga Solar",
+        "modifierDesc": "Copa converte 4× mais rápido; Ressonância exige ≤10% para dar 3× Lumen.",
+        "relicTitle": "3º Fragmento + Guardiã Fênix-Semente",
+        "relicDesc": "Libera a Guardiã lendária Fênix-Semente (10× global)."
+      },
+      "vespera": {
+        "name": "Vespera Gravitacional",
+        "subtitle": "Planeta dos Ciclos Rápidos",
+        "modifierTitle": "Gravidade Invertida",
+        "modifierDesc": "Custos escalam mais rápido, mas Polinizações rendem 3× mais Pólen.",
+        "relicTitle": "4º Fragmento + Auto-Polinização",
+        "relicDesc": "Libera Auto-Polinização opcional e 2× velocidade de recarga de Guardiões."
+      },
+      "eter": {
+        "name": "Nebulosa Éter",
+        "subtitle": "Fronteira do Núcleo Estelar",
+        "modifierTitle": "Convergência Total",
+        "modifierDesc": "Alterna entre fases Lunar, Solar e Etérea a cada 5 minutos.",
+        "relicTitle": "5º Fragmento + Ponte Estelar",
+        "relicDesc": "Habilita o Ritual do Despertar do Núcleo Estelar (Final Verdadeiro)!"
+      }
+    },
+    "upgrades": {
+      "cos_stellar_flow": {
+        "name": "Rios de Luz",
+        "desc": "+100% potência do Fluxo Estelar Passivo de cada planeta concluído por nível."
+      },
+      "cos_root_singularity": {
+        "name": "Singularidade Radicular",
+        "desc": "3× extração de todas as Raízes por nível."
+      },
+      "cos_xylem_superconduct": {
+        "name": "Xilema Supercondutor",
+        "desc": "3× vazão do Tronco e taxa da Copa por nível."
+      },
+      "cos_pollen_nova": {
+        "name": "Nova de Pólen",
+        "desc": "2,5× ganho de Pólen Ancestral em todas as Polinizações por nível."
+      },
+      "cos_essence_resonance": {
+        "name": "Ressonância Cósmica",
+        "desc": "+60% Essência Cósmica (COS) ao lançar Sementes Estelares por nível."
+      },
+      "cos_bridge_catalyst": {
+        "name": "Catalisador da Ponte",
+        "desc": "+60% velocidade de carga da Ponte Estelar por nível."
+      }
+    }
+  },
+  "ending": {
+    "hudReady": "Núcleo Pronto",
+    "ritualTitle": "O Despertar do Núcleo Estelar",
+    "ritualAscent": "As energias de Gaia, Cristália, Ignis-IV, Vespera e Éter convergem pelo Tronco...",
+    "ritualPulsePrompt": "Ative o {{step}}º pulso planetário: {{planet}}",
+    "ritualPulseBtn": "Ativar Pulso ({{step}}/5)",
+    "ritualBloom": "O Núcleo floresce em uma Galáxia-Árvore!",
+    "skipToVictory": "Ir para Estatísticas",
+    "victoryBadge": "Final Verdadeiro Alcançado",
+    "victoryTitle": "Parabéns, Guardião da Árvore-Mundo!",
+    "victorySubtitle": "Você despertou o Núcleo Estelar e uniu cinco mundos em uma única canção bioluminescente.",
+    "statPlayTime": "Tempo total de jornada",
+    "statCompletedAt": "Concluído em",
+    "statTotalLumen": "Lumen total gerado",
+    "statPeakSap": "Maior vazão de seiva",
+    "statPollinations": "Total de Polinizações",
+    "statSeeds": "Sementes Estelares",
+    "statFavGuardian": "Guardião favorito",
+    "statAchievements": "Conquistas",
+    "noGuardianYet": "Sinfonia Livre",
+    "credits": "Desenvolvido com carinho • Custo R$ 0 • Zero anúncios • Feito para durar.",
+    "enterEndless": "Entrar no Modo Infinito (Transcendência)",
+    "replayRitual": "Rever Ritual do Despertar",
+    "close": "Voltar à Árvore"
+  },
+  "endless": {
+    "title": "Modo Infinito — Transcendência (NG+)",
+    "subtitle": "Continue escalando além do infinito com Ciclos Cósmicos e Desafios opcionais.",
+    "cycleLabel": "Ciclo Cósmico Atual: {{cycle}}",
+    "cycleBonus": "Bônus de Transcendência: {{mult}}× global",
+    "nextCycleCost": "Próximo ciclo exige {{cost}} LM na run atual (+{{cos}} COS)",
+    "transcendBtn": "Transcender para Ciclo {{cycle}}",
+    "challengesTitle": "Desafios Opcionais",
+    "challengeActive": "Desafio ativo",
+    "challengeDone": "Concluído",
+    "challengeStart": "Iniciar Desafio",
+    "challengeAbandon": "Abandonar",
+    "challenges": {
+      "speedrun_planet": {
+        "name": "Speedrun Planetário",
+        "desc": "Conclua Gaia Primordial em menos de 1 hora.",
+        "reward": "Recompensa: 1,5× produção global permanente."
+      },
+      "no_active_guardians": {
+        "name": "Harmonia Silenciosa",
+        "desc": "Conclua Gaia sem ativar habilidades ativas de Guardiões.",
+        "reward": "Recompensa: 2× efeito passivo de todos os Guardiões."
+      },
+      "strict_harmony": {
+        "name": "Ressonância Absoluta",
+        "desc": "Conclua Gaia com tolerância estrita (≤8%) e Ressonância 4×.",
+        "reward": "Recompensa: +50% permanente no bônus de Ressonância Harmônica."
+      }
+    }
+  },
+  "debug": {
+    "title": "Debug / Teste Rápido (Dev)",
+    "subtitle": "Disponível apenas em modo dev ou com ?debug=1 na URL.",
+    "prepareEnding": "Preparar Final (5/5 + Ponte 100%)",
+    "openRitual": "Testar Ritual do Despertar",
+    "unlockEndless": "Liberar Modo Infinito"
+  },
+  "save": {
+    "sectionTitle": "Save & Sincronização PC ↔ Celular",
+    "lastSaved": "Último save: {{time}}",
+    "notSavedYet": "Aguardando primeiro autosave...",
+    "autosaveHint": "Autosave silencioso a cada 15s + backup rotativo no IndexedDB.",
+    "saveNow": "Salvar Agora",
+    "savedToast": "Salvo!",
+    "openTransfer": "Exportar / Importar / QR Code",
+    "modalTitle": "Transferência de Save",
+    "modalSubtitle": "Leve 100% do seu progresso entre PC e celular via código, arquivo .json ou QR Code.",
+    "tabExport": "Exportar",
+    "tabImport": "Importar",
+    "codeLabel": "Código comprimido (ASTRA1)",
+    "copyCode": "Copiar Código",
+    "copied": "Copiado!",
+    "downloadJson": "Baixar .json",
+    "qrTitle": "QR Code para escanear no celular",
+    "qrTooLarge": "Este save está grande demais para um único QR Code ({{size}} caracteres). Use Copiar Código ou Baixar .json!",
+    "pasteLabel": "Cole um código ASTRA1:... ou conteúdo .json",
+    "pastePlaceholder": "ASTRA1:...",
+    "uploadJson": "Carregar arquivo .json",
+    "scanQr": "Escanear QR (Câmera)",
+    "scanStop": "Fechar Câmera",
+    "scanUnsupported": "Seu navegador não suporta leitura nativa de QR. Cole o código ou use .json.",
+    "validateCode": "Validar Save",
+    "previewTitle": "Prévia do save encontrado",
+    "previewSummary": "{{lumen}} LM · {{pollen}} POL · {{pollinations}} Polinizações · {{achievements}} Conquistas",
+    "previewDate": "Salvo em: {{date}}",
+    "confirmImport": "Carregar este save",
+    "cancel": "Cancelar",
+    "close": "Fechar",
+    "errors": {
+      "EMPTY_INPUT": "Cole um código ou selecione um arquivo primeiro.",
+      "INVALID_PREFIX": "Formato inválido. Esperado código iniciando com ASTRA1: ou JSON.",
+      "CHECKSUM_MISMATCH": "Código incompleto ou corrompido (checksum inválido).",
+      "DECOMPRESS_FAILED": "Não foi possível descomprimir este código.",
+      "INVALID_JSON": "Arquivo JSON inválido."
+    }
+  }
+}

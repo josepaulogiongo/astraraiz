@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192" width="192" height="192">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="42%" r="60%">
+      <stop offset="0%" stop-color="#1A2242" />
+      <stop offset="100%" stop-color="#090714" />
+    </radialGradient>
+    <radialGradient id="canopyGlow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#FEF08A" stop-opacity="0.95" />
+      <stop offset="45%" stop-color="#FACC15" stop-opacity="0.38" />
+      <stop offset="100%" stop-color="#FACC15" stop-opacity="0" />
+    </radialGradient>
+    <radialGradient id="rootGlow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#4ADE80" stop-opacity="0.45" />
+      <stop offset="100%" stop-color="#4ADE80" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id="trunkGrad" x1="0%" y1="100%" x2="0%" y2="0%">
+      <stop offset="0%" stop-color="#4ADE80" />
+      <stop offset="50%" stop-color="#22D3EE" />
+      <stop offset="100%" stop-color="#FACC15" />
+    </linearGradient>
+  </defs>
+  <rect width="192" height="192" rx="36" fill="url(#bg)" />
+  <circle cx="96" cy="58" r="48" fill="url(#canopyGlow)" />
+  <circle cx="96" cy="146" r="44" fill="url(#rootGlow)" />
+  <circle cx="40" cy="36" r="2" fill="#FEF08A" fill-opacity="0.7" />
+  <circle cx="152" cy="44" r="1.8" fill="#A5F3FC" fill-opacity="0.7" />
+  <circle cx="144" cy="84" r="1.5" fill="#FDE047" fill-opacity="0.6" />
+  <circle cx="48" cy="80" r="1.4" fill="#67E8F9" fill-opacity="0.6" />
+  <line x1="28" y1="112" x2="164" y2="112" stroke="#334155" stroke-width="2" stroke-opacity="0.55" />
+  <path d="M96 116 C96 98, 90 86, 96 62" stroke="url(#trunkGrad)" stroke-width="10" stroke-linecap="round" fill="none" />
+  <path d="M96 86 C76 80, 66 70, 58 58 M96 84 C116 78, 126 68, 134 56" stroke="#22D3EE" stroke-width="5.5" stroke-linecap="round" fill="none" />
+  <path d="M96 64 C80 54, 78 38, 96 28 C114 38, 112 54, 96 64 Z" fill="#FACC15" fill-opacity="0.24" stroke="#FACC15" stroke-width="4" stroke-linejoin="round" />
+  <circle cx="96" cy="50" r="8" fill="#FEF08A" />
+  <circle cx="58" cy="58" r="5" fill="#38BDF8" />
+  <circle cx="134" cy="56" r="5" fill="#38BDF8" />
+  <path d="M96 112 C82 126, 62 138, 46 156 M96 112 C110 126, 130 138, 146 156 M96 114 C90 134, 82 150, 76 168 M96 114 C102 134, 110 150, 116 168" stroke="#4ADE80" stroke-width="5.5" stroke-linecap="round" fill="none" />
+  <circle cx="46" cy="156" r="4.5" fill="#4ADE80" />
+  <circle cx="146" cy="156" r="4.5" fill="#4ADE80" />
+  <circle cx="76" cy="168" r="4" fill="#34D399" />
+  <circle cx="116" cy="168" r="4" fill="#34D399" />
+  <circle cx="95" cy="96" r="4" fill="#A5F3FC" />
+  <circle cx="93" cy="76" r="3.2" fill="#FEF08A" />
+</svg>

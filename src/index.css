@@ -1,0 +1,72 @@
+@import "tailwindcss";
+
+@theme {
+  --color-cosmos: #090714;
+  --color-lumen: #FACC15;
+  --color-sap: #34D399;
+  --color-dew: #38BDF8;
+  --color-pollen: #FB923C;
+  --color-cosmic: #C084FC;
+  --color-alert: #F59E0B;
+}
+
+:root {
+  color-scheme: dark;
+}
+
+html,
+body,
+#root {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  width: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+  background-color: #090714;
+  color: #f8fafc;
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.astra-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(74, 222, 128, 0.35) rgba(15, 23, 42, 0.3);
+}
+
+.astra-scroll::-webkit-scrollbar {
+  width: 6px;
+}
+
+.astra-scroll::-webkit-scrollbar-track {
+  background: rgba(15, 23, 42, 0.25);
+}
+
+.astra-scroll::-webkit-scrollbar-thumb {
+  background: rgba(74, 222, 128, 0.32);
+  border-radius: 9999px;
+}
+
+.astra-scroll::-webkit-scrollbar-thumb:hover {
+  background: rgba(74, 222, 128, 0.52);
+}
+
+.pb-safe {
+  padding-bottom: max(env(safe-area-inset-bottom, 0px), 0.5rem);
+}
+
+.pt-safe {
+  padding-top: max(env(safe-area-inset-top, 0px), 0.5rem);
+}
+
+.pl-safe {
+  padding-left: max(env(safe-area-inset-left, 0px), 0.5rem);
+}
+
+.pr-safe {
+  padding-right: max(env(safe-area-inset-right, 0px), 0.5rem);
+}
