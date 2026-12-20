@@ -4,13 +4,15 @@ import {
   pulseCanopy,
   pulseRoot,
   pulseTrunk,
+  TAP_PRODUCTION_SECONDS,
+  tapTree,
   unlockRoot,
   upgradeCanopy,
   upgradeRoot,
   upgradeTrunk,
 } from '../actions';
 import { d, ZERO } from '../decimal';
-import { getCanopyTierCost, getRootUnlockCost } from '../formulas';
+import { evaluateFlow, getCanopyTierCost, getRootUnlockCost } from '../formulas';
 import { createInitialGameState } from '../types';
 
 describe('actions', () => {
@@ -32,6 +34,37 @@ describe('actions', () => {
     expect(afterCanopy.ok).toBe(true);
     expect(afterCanopy.state.run.lumen.gt(ZERO)).toBe(true);
     expect(afterCanopy.state.stats.totalLumenAllTime.gt(ZERO)).toBe(true);
+  });
+
+  it('tapTree awards Lumen directly with minimum 1 LM and scales with effective production', () => {
+    const start = createInitialGameState();
+    const res1 = tapTree(start);
+    expect(res1.ok).toBe(true);
+    expect(res1.amountProduced?.gte(d(1))).toBe(true);
+    expect(res1.state.run.lumen.eq(res1.amountProduced!)).toBe(true);
+    expect(res1.state.run.lumenRunTotal.eq(res1.amountProduced!)).toBe(true);
+    expect(res1.state.stats.totalLumenAllTime.eq(res1.amountProduced!)).toBe(true);
+    expect(res1.state.stats.totalManualPulses).toBe(1);
+
+    const rich = {
+      ...start,
+      run: {
+        ...start.run,
+        lumen: d(1e9),
+        trunkLevel: 10,
+        canopyLevel: 10,
+        roots: {
+          ...start.run.roots,
+          1: { id: 1, unlocked: true, level: 25 },
+        },
+      },
+    };
+    const flow = evaluateFlow(rich, true);
+    const expected = flow.effectiveRate.mul(flow.lumenValue).mul(TAP_PRODUCTION_SECONDS);
+    const res2 = tapTree(rich);
+    expect(res2.ok).toBe(true);
+    expect(res2.amountProduced?.eq(expected)).toBe(true);
+    expect(res2.state.run.lumen.eq(rich.run.lumen.add(expected))).toBe(true);
   });
 
   it('enforces sequential root unlocks and Lumen cost deduction', () => {

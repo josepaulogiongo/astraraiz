@@ -296,6 +296,47 @@ export function ArrowRightIcon({ size = 14, className, ...rest }: IconProps) {
   );
 }
 
+export function MenuIcon({ size = 16, className, ...rest }: IconProps) {
+  return (
+    <svg {...baseProps(size, className)} {...rest}>
+      <path d="M4 7h16M4 12h16M4 17h12" />
+    </svg>
+  );
+}
+
+export function ArrowUpIcon({ size = 14, className, ...rest }: IconProps) {
+  return (
+    <svg {...baseProps(size, className)} {...rest}>
+      <path d="M12 19V5M6 11l6-6 6 6" />
+    </svg>
+  );
+}
+
+export function CloudIcon({ size = 16, className, ...rest }: IconProps) {
+  return (
+    <svg {...baseProps(size, className)} {...rest}>
+      <path
+        d="M7 18h10a4 4 0 0 0 .8-7.9A5.5 5.5 0 0 0 7.2 8.4 4.2 4.2 0 0 0 7 18Z"
+        fill="currentColor"
+        fillOpacity="0.14"
+      />
+    </svg>
+  );
+}
+
+export function ShieldCheckIcon({ size = 16, className, ...rest }: IconProps) {
+  return (
+    <svg {...baseProps(size, className)} {...rest}>
+      <path
+        d="M12 3 5 6v5.5c0 4.5 3 8.1 7 9.5 4-1.4 7-5 7-9.5V6l-7-3Z"
+        fill="currentColor"
+        fillOpacity="0.14"
+      />
+      <path d="m9 12 2 2 4-4" />
+    </svg>
+  );
+}
+
 export function SaveIcon({ size = 16, className, ...rest }: IconProps) {
   return (
     <svg {...baseProps(size, className)} {...rest}>

@@ -268,7 +268,7 @@ function performBotInvestments(state: GameState, nowMs: number): GameState {
 }
 
 describe('30-day headless balance simulator', () => {
-  it('hits pacing targets (1st Pollination 1.5–5h, Gaia 4–10d, True Ending 18–35d) with zero NaN/Infinity/deadlocks', () => {
+  it('hits proportional pacing targets (1st Pollination 0.5–3h, Gaia 4–10d, True Ending 18–35d) with balanced sectors and zero NaN/Infinity/deadlocks', () => {
     const startMs = 1_700_000_000_000;
     let state = createInitialGameState(startMs);
     let virtualSec = 0;
@@ -493,19 +493,32 @@ describe('30-day headless balance simulator', () => {
     });
 
     // Core pacing invariants
-    expect(firstPollinationHours, '1st Pollination must occur between 1.5h and 5h').not.toBeNull();
-    expect(firstPollinationHours!).toBeGreaterThanOrEqual(1.5);
-    expect(firstPollinationHours!).toBeLessThanOrEqual(5);
+    expect(firstPollinationHours, '1st Pollination must occur between 0.5h and 3h').not.toBeNull();
+    expect(firstPollinationHours!).toBeGreaterThanOrEqual(0.5);
+    expect(firstPollinationHours!).toBeLessThanOrEqual(3);
 
     expect(planetCompletionDays.gaia, 'Gaia must complete between 4 and 10 days').toBeDefined();
     expect(planetCompletionDays.gaia!).toBeGreaterThanOrEqual(4);
     expect(planetCompletionDays.gaia!).toBeLessThanOrEqual(10);
 
+    // All 5 planets progress smoothly in sequence
+    expect(planetCompletionDays.cristalia!).toBeGreaterThan(planetCompletionDays.gaia!);
+    expect(planetCompletionDays.ignis!).toBeGreaterThan(planetCompletionDays.cristalia!);
+    expect(planetCompletionDays.vespera!).toBeGreaterThan(planetCompletionDays.ignis!);
+    expect(planetCompletionDays.eter!).toBeGreaterThan(planetCompletionDays.vespera!);
+
     expect(trueEndingDays, 'True Ending must occur between 18 and 35 days').not.toBeNull();
     expect(trueEndingDays!).toBeGreaterThanOrEqual(18);
     expect(trueEndingDays!).toBeLessThanOrEqual(35);
 
-    expect(maxStallHours, 'No deadlock > 48h virtual').toBeLessThanOrEqual(48);
+    expect(maxStallHours, 'No deadlock > 24h virtual').toBeLessThanOrEqual(24);
+
+    // Verify all 3 sectors stay proportional in late game (within 15 orders of magnitude, never 30+ apart!)
+    const endFlow = evaluateFlow(state, false);
+    const rLog = endFlow.rootRate.log10().toNumber();
+    const tLog = endFlow.trunkRate.log10().toNumber();
+    const cLog = endFlow.canopyRate.log10().toNumber();
+    expect(Math.max(rLog, tLog, cLog) - Math.min(rLog, tLog, cLog)).toBeLessThanOrEqual(15);
 
     // Post-ending Endless Mode sanity past 1e308
     const endlessState = {

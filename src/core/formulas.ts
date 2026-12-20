@@ -1,6 +1,8 @@
 import {
   CONDUIT_STAGE_EXP_PER_10,
   CONDUIT_STAGE_START_LEVEL,
+  ROOT_STAGE_EXP_PER_10,
+  ROOT_STAGE_START_LEVEL,
 } from '../data/balance';
 import {
   d,
@@ -93,9 +95,12 @@ export const BASE_OFFLINE_EFFICIENCY = 0.85;
 export const MIN_OFFLINE_EFFICIENCY = 0.1;
 export const MAX_OFFLINE_EFFICIENCY = 1.25;
 
-export const POLLEN_MIN_LUMEN = 1e9;
-export const POLLEN_EXPONENT = 0.38;
-export const POLLEN_PASSIVE_PER_UNIT = 0.05;
+export const POLLEN_MIN_LUMEN = 5e8;
+export const POLLEN_BASE_REWARD = 5;
+export const POLLEN_EXPONENT = 0.34;
+export const POLLEN_PASSIVE_PER_UNIT = 0.08;
+export const POLLEN_PASSIVE_SOFTCAP = 1_000;
+export const POLLEN_PASSIVE_SOFTCAP_EXP = 0.62;
 
 export const COSMIC_MIN_POLLEN = 1e4;
 export const COSMIC_EXPONENT = 0.45;
@@ -251,6 +256,16 @@ export function getConduitStageMultiplier(level: number): Decimal {
   }
   return safeDecimal(
     Decimal.pow(CONDUIT_STAGE_EXP_PER_10, (safeLevel - CONDUIT_STAGE_START_LEVEL) / 10),
+  );
+}
+
+export function getRootStageMultiplier(level: number): Decimal {
+  const safeLevel = Math.max(0, Math.floor(level));
+  if (safeLevel <= ROOT_STAGE_START_LEVEL) {
+    return ONE;
+  }
+  return safeDecimal(
+    Decimal.pow(ROOT_STAGE_EXP_PER_10, (safeLevel - ROOT_STAGE_START_LEVEL) / 10),
   );
 }
 
@@ -411,6 +426,7 @@ export function getRootProduction(
   }
   return getRootBaseProduction(rootId)
     .mul(level)
+    .mul(getRootStageMultiplier(level))
     .mul(getMilestoneMultiplier(level))
     .mul(biomeMult)
     .mul(globalMult);
@@ -436,7 +452,14 @@ export function getBuffMultiplier(
 
 export function getPollenPassiveMultiplier(pollenLifetime: Decimal): Decimal {
   const safePollen = maxDecimal(ZERO, safeDecimal(pollenLifetime));
-  return ONE.add(safePollen.mul(POLLEN_PASSIVE_PER_UNIT));
+  if (safePollen.lte(POLLEN_PASSIVE_SOFTCAP)) {
+    return ONE.add(safePollen.mul(POLLEN_PASSIVE_PER_UNIT));
+  }
+  // Smooth continuous taper past 1,000 lifetime Pollen so early Pollen feels super rewarding (+8%/POL)
+  // while late-game Planets 2–5 remain balanced and never collapse into runaway singularities.
+  const capBonus = d(POLLEN_PASSIVE_SOFTCAP * POLLEN_PASSIVE_PER_UNIT);
+  const ratio = safePollen.div(POLLEN_PASSIVE_SOFTCAP);
+  return safeDecimal(ONE.add(capBonus.mul(ratio.pow(POLLEN_PASSIVE_SOFTCAP_EXP))));
 }
 
 export function getGlobalMultiplier(
@@ -466,22 +489,55 @@ export function getGlobalMultiplier(
   );
 }
 
-export function getTotalRootsProduction(
+function getRootSharedBiomeMultiplier(
   state: GameState,
-  includeActiveBuffs = true,
+  includeActiveBuffs: boolean,
 ): Decimal {
-  const globalMult = getGlobalMultiplier(state, includeActiveBuffs);
   const rootsBuff = getBuffMultiplier(state, 'roots', includeActiveBuffs);
   const planetMods = getActivePlanetModifiers(state);
   const planetRootMult = d(planetMods.rootMult);
   const orbitalRootMult = state.run.canopyTier >= 5 ? d(2) : ONE;
   const mutationRootMult = getMutationRootMultiplier(state);
   const cosmicRootMult = getCosmicRootMultiplier(state);
-  const baseBiomeMult = rootsBuff
+  return rootsBuff
     .mul(planetRootMult)
     .mul(orbitalRootMult)
     .mul(mutationRootMult)
     .mul(cosmicRootMult);
+}
+
+export function getEffectiveRootProduction(
+  state: GameState,
+  rootId: number,
+  includeActiveBuffs = true,
+  levelOverride?: number,
+): Decimal {
+  const node = state.run.roots[rootId];
+  const level = levelOverride ?? (node && node.unlocked ? node.level : 0);
+  if (level <= 0) {
+    return ZERO;
+  }
+  const globalMult = getGlobalMultiplier(state, includeActiveBuffs);
+  const baseBiomeMult = getRootSharedBiomeMultiplier(state, includeActiveBuffs);
+  const biomeId = getBiomeIndex(rootId) + 1;
+  const guardianRootMult = getGuardianRootMultiplier(state, biomeId);
+  const milestoneBoost = getMutationRootMilestoneMultiplier(state, level);
+  return safeDecimal(
+    getRootProduction(
+      rootId,
+      level,
+      baseBiomeMult.mul(guardianRootMult).mul(milestoneBoost),
+      globalMult,
+    ),
+  );
+}
+
+export function getTotalRootsProduction(
+  state: GameState,
+  includeActiveBuffs = true,
+): Decimal {
+  const globalMult = getGlobalMultiplier(state, includeActiveBuffs);
+  const baseBiomeMult = getRootSharedBiomeMultiplier(state, includeActiveBuffs);
 
   let total = ZERO;
   for (let id = 1; id <= TOTAL_ROOT_NODES; id += 1) {
@@ -709,7 +765,10 @@ export function getPassiveStarDewRate(state: GameState): Decimal {
       : ZERO;
   const guardianDewMult = getGuardianStarDewMultiplier(state);
   const mutationDewMult = getMutationStarDewMultiplier(state);
-  return safeDecimal(tierBase.add(mutBase).mul(guardianDewMult).mul(mutationDewMult));
+  const planetDewMult = d(getActivePlanetModifiers(state).starDewMult);
+  return safeDecimal(
+    tierBase.add(mutBase).mul(guardianDewMult).mul(mutationDewMult).mul(planetDewMult),
+  );
 }
 
 export function getOfflineEfficiency(state: GameState): number {
@@ -736,7 +795,12 @@ export function calculatePollenGain(
   }
   const safeMult = maxDecimal(ZERO, safeDecimal(pollenMult));
   return safeDecimal(
-    safeLumen.div(minThreshold).pow(POLLEN_EXPONENT).mul(safeMult).floor(),
+    safeLumen
+      .div(minThreshold)
+      .pow(POLLEN_EXPONENT)
+      .mul(POLLEN_BASE_REWARD)
+      .mul(safeMult)
+      .floor(),
   );
 }
 

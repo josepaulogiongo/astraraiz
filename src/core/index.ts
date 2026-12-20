@@ -12,3 +12,4 @@ export * from './prestige';
 export * from './automation';
 export * from './achievements';
 export * from './planets';
+export * from './recommendations';

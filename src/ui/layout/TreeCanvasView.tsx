@@ -54,32 +54,11 @@ export function TreeCanvasView({ viewportOffsetY }: TreeCanvasViewProps) {
 
       const current = useGameStore.getState();
       const target = hitTestTree(worldX, worldY, current.game);
-      if (!target) {
+      if (target?.kind === 'event') {
+        current.tapWorldEvent();
         return;
       }
-      if (target.kind === 'event') {
-        current.tapWorldEvent();
-      } else if (target.kind === 'root') {
-        current.pulseRoot(target.rootId);
-      } else if (target.kind === 'canopy') {
-        // Smart responsive tap: harvest canopy if sap is ready, otherwise push sap up / extract so every click rewards!
-        if (current.game.run.canopySapBuffer.gt(0)) {
-          current.pulseCanopy();
-        } else if (current.game.run.rawSapBuffer.gt(0)) {
-          current.pulseTrunk();
-          renderer.handleVisualEvent({ type: 'burst', worldX, worldY, glow: 'leaf', count: 6, speed: 95 });
-        } else {
-          current.pulseRoot();
-          renderer.handleVisualEvent({ type: 'burst', worldX, worldY, glow: 'leaf', count: 6, speed: 95 });
-        }
-      } else {
-        if (current.game.run.rawSapBuffer.gt(0)) {
-          current.pulseTrunk();
-        } else {
-          current.pulseRoot();
-          renderer.handleVisualEvent({ type: 'burst', worldX, worldY, glow: 'sap', count: 6, speed: 95 });
-        }
-      }
+      current.tapTree(worldX, worldY);
     });
 
     // Subtle pointer hover affordance on desktop
@@ -123,27 +102,24 @@ export function TreeCanvasView({ viewportOffsetY }: TreeCanvasViewProps) {
       }
       if (ev.code === 'Space') {
         ev.preventDefault();
-        const s = useGameStore.getState();
-        if (s.cameraZone === 'canopy') {
-          s.pulseCanopy();
-        } else if (s.cameraZone === 'roots') {
-          s.pulseRoot();
-        } else {
-          s.pulseTrunk();
-        }
+        useGameStore.getState().tapTree(0, -60);
         return;
       }
       if (ev.code === 'KeyB') {
         useGameStore.getState().requestCameraJump('bottleneck');
         return;
       }
-      if (ev.key === '1') useGameStore.getState().setActiveTab('tree');
-      if (ev.key === '2') useGameStore.getState().setActiveTab('roots');
-      if (ev.key === '3') useGameStore.getState().setActiveTab('guardians');
-      if (ev.key === '4') useGameStore.getState().setActiveTab('mutations');
-      if (ev.key === '5') useGameStore.getState().setActiveTab('planets');
-      if (ev.key === '6') useGameStore.getState().setActiveTab('journal');
-      if (ev.key === '7') useGameStore.getState().setActiveTab('settings');
+      if (ev.code === 'KeyM') {
+        useGameStore.getState().toggleMenu();
+        return;
+      }
+      if (ev.key === '1') useGameStore.getState().openMenuTab('tree');
+      if (ev.key === '2') useGameStore.getState().openMenuTab('roots');
+      if (ev.key === '3') useGameStore.getState().openMenuTab('guardians');
+      if (ev.key === '4') useGameStore.getState().openMenuTab('mutations');
+      if (ev.key === '5') useGameStore.getState().openMenuTab('planets');
+      if (ev.key === '6') useGameStore.getState().openMenuTab('journal');
+      if (ev.key === '7') useGameStore.getState().openMenuTab('settings');
     };
 
     const onKeyUp = (ev: KeyboardEvent) => {

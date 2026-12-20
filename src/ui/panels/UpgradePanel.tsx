@@ -1,39 +1,47 @@
 import { useState, type ReactNode } from 'react';
 import {
   canTriggerTrueEnding,
+  countUnlockedRoots,
+  findNextLockedRootId,
   formatDecimal,
-  getCanopyConversionRate,
-  getRootProduction,
-  getRootUnlockCost,
-  getTotalRootsProduction,
-  getTrunkThroughput,
+  getActivePlanetModifiers,
+  getEffectiveRootProduction,
+  getEffectiveRootUnlockCost,
+  getEterPhase,
+  pickSmartRootId,
+  previewCanopyRateGain,
   previewCanopyUpgrade,
   previewPlanetaryAwakening,
   previewPollination,
+  previewRootRateGain,
   previewRootUpgrade,
+  previewTrunkRateGain,
   previewTrunkUpgrade,
   type BuyMode,
-  type GameState,
+  type PlanetId,
 } from '../../core';
 import { getSoilBarrierForRoot, SKY_BARRIERS } from '../../data/barriers';
 import { BIOMES, getBiomeById, MAX_ROOT_NODE, ROOT_NODES_META } from '../../data/biomes';
 import { CANOPY_TIERS, getCanopyTierMeta, MAX_CANOPY_TIER } from '../../data/canopy';
-import { t } from '../../i18n';
+import { getPlanetDefinition, PLANETS } from '../../data/planets';
+import { t, type TranslationKey } from '../../i18n';
+import { getPlanetVisualTheme } from '../../render/PlanetThemes';
 import { isDebugModeEnabled, useGameStore } from '../../store/useGameStore';
 import { BarrierCard } from '../components/BarrierCard';
 import { BuyModeToggle } from '../components/BuyModeToggle';
 import { MilestoneBar } from '../components/MilestoneBar';
 import { usePwaInstall } from '../hooks/usePwaInstall';
+import { getPlanetQuickTraitChips } from '../hud/PlanetArrivalBanner';
 import {
   ArrowRightIcon,
   CanopyIcon,
   CheckIcon,
   ChevronDownIcon,
-  CloseIcon,
   CosmosIcon,
   GuardianIcon,
   JournalIcon,
   LockIcon,
+  PlanetEmblem,
   PollenIcon,
   PulseIcon,
   ResonanceIcon,
@@ -76,200 +84,126 @@ function ToggleSwitch({
   );
 }
 
-/** Exact real production delta for upgrading a root by `delta` levels */
-function computeRootGainPreview(game: GameState, rootId: number, delta: number) {
-  const current = getTotalRootsProduction(game, true);
-  const node = game.run.roots[rootId];
-  if (!node || delta <= 0) return current.sub(current);
-  const nextGame: GameState = {
-    ...game,
-    run: {
-      ...game.run,
-      roots: {
-        ...game.run.roots,
-        [rootId]: { ...node, level: node.level + delta },
-      },
-    },
-  };
-  return getTotalRootsProduction(nextGame, true).sub(current);
-}
-
-/** Exact real throughput delta for upgrading the trunk by `delta` levels */
-function computeTrunkGainPreview(game: GameState, delta: number) {
-  const current = getTrunkThroughput(game, true);
-  if (delta <= 0) return current.sub(current);
-  const nextGame: GameState = {
-    ...game,
-    run: {
-      ...game.run,
-      trunkLevel: game.run.trunkLevel + delta,
-    },
-  };
-  return getTrunkThroughput(nextGame, true).sub(current);
-}
-
-/** Exact real conversion delta for upgrading the canopy by `delta` levels */
-function computeCanopyGainPreview(game: GameState, delta: number) {
-  const current = getCanopyConversionRate(game, true);
-  if (delta <= 0) return current.sub(current);
-  const nextGame: GameState = {
-    ...game,
-    run: {
-      ...game.run,
-      canopyLevel: game.run.canopyLevel + delta,
-    },
-  };
-  return getCanopyConversionRate(nextGame, true).sub(current);
-}
-
-function FlowDiagnosticBar() {
-  const flow = useGameStore((s) => s.flow);
-  const rawSapBuffer = useGameStore((s) => s.game.run.rawSapBuffer);
-  const canopySapBuffer = useGameStore((s) => s.game.run.canopySapBuffer);
-  const notation = useGameStore((s) => s.game.settings.notation);
-  const requestCameraJump = useGameStore((s) => s.requestCameraJump);
-
-  const subPct = flow.subBufferCap.gt(0)
-    ? Math.min(100, Math.round(rawSapBuffer.div(flow.subBufferCap).toNumber() * 100))
-    : 0;
-  const canopyPct = flow.canopyBufferCap.gt(0)
-    ? Math.min(100, Math.round(canopySapBuffer.div(flow.canopyBufferCap).toNumber() * 100))
-    : 0;
-  const harmonicBonusPct = Math.round(flow.harmonicMultiplier.sub(1).mul(100).toNumber());
-  const hasStoredSap = rawSapBuffer.gte(1) || canopySapBuffer.gte(1);
-
-  const stepStyle = (sector: 'roots' | 'trunk' | 'canopy') => {
-    const isSlowest = !flow.isHarmonicResonance && flow.bottleneck === sector;
-    if (flow.isHarmonicResonance) {
-      return 'border-lumen/55 bg-lumen-soft text-ink';
-    }
-    if (isSlowest) {
-      if (sector === 'trunk') return 'border-alert bg-alert-soft text-ink ring-1 ring-alert/35';
-      if (sector === 'canopy') return 'border-dew bg-dew-soft text-ink ring-1 ring-dew/35';
-      return 'border-sap bg-sap-soft text-ink ring-1 ring-sap/35';
-    }
-    return 'border-line bg-parchment/70 text-ink hover:bg-well/70';
-  };
-
-  const coachMessage = flow.isHarmonicResonance
-    ? `Equilíbrio perfeito! Você está ganhando +${harmonicBonusPct}% de Luz extra.`
-    : flow.bottleneck === 'roots'
-      ? 'Suas Raízes estão mais lentas — evolua uma raiz abaixo para produzir mais seiva.'
-      : flow.bottleneck === 'trunk'
-        ? 'O Tronco está no limite — evolua o Tronco para levar mais seiva até a copa.'
-        : 'A Copa está cheia — evolua a Copa para transformar mais seiva em Luz!';
+function ActivePlanetStrip() {
+  const game = useGameStore((s) => s.game);
+  const setActiveTab = useGameStore((s) => s.setActiveTab);
+  const planet = getPlanetDefinition(game.meta.activePlanetId);
+  const theme = getPlanetVisualTheme(game);
+  const eterPhase = game.meta.activePlanetId === 'eter' ? getEterPhase(game) : null;
+  const chips = getPlanetQuickTraitChips(planet.id, eterPhase?.phase);
 
   return (
-    <div className="game-card rounded-xl p-3 space-y-2.5">
-      <div className="flex items-center justify-between gap-2">
-        <span className="text-[11px] font-extrabold uppercase tracking-wider text-ink-muted">
-          Como está sua árvore
+    <button
+      type="button"
+      onClick={() => setActiveTab('planets')}
+      className="w-full rounded-xl border px-3 py-2 text-left flex items-center justify-between gap-2 transition hover:brightness-97 cursor-pointer"
+      style={{
+        backgroundColor: theme.badgeBg,
+        borderColor: `${theme.badgeBorder}55`,
+      }}
+      title="Abrir Mapa Galáctico e Planetas"
+    >
+      <div className="flex items-center gap-2 min-w-0">
+        <span
+          className="w-7 h-7 rounded-lg border flex items-center justify-center shrink-0 bg-card/85"
+          style={{ borderColor: `${theme.badgeBorder}55`, color: theme.badgeText }}
+        >
+          <PlanetEmblem id={planet.id} size={15} />
         </span>
-        {flow.isHarmonicResonance ? (
-          <span className="inline-flex items-center gap-1 rounded-md bg-lumen-soft border border-lumen/35 px-2 py-0.5 text-[10px] font-extrabold text-lumen">
-            <ResonanceIcon size={12} />
-            +{harmonicBonusPct}% Luz
-          </span>
-        ) : (
-          <span className="inline-flex items-center gap-1 rounded-md bg-alert-soft border border-alert/35 px-2 py-0.5 text-[10px] font-extrabold text-alert">
-            Melhorar: {t(`sectors.${flow.bottleneck}`)}
-          </span>
-        )}
+        <div className="min-w-0">
+          <div className="text-[11px] font-extrabold truncate" style={{ color: theme.badgeText }}>
+            {t(planet.nameKey as TranslationKey)} · Planeta {planet.order}/5
+          </div>
+          <div className="text-[10px] font-semibold text-ink-muted truncate">
+            {chips.join(' · ')}
+          </div>
+        </div>
       </div>
+      <span
+        className="text-[10px] font-extrabold shrink-0 px-2 py-0.5 rounded-md bg-card/80 border"
+        style={{ borderColor: `${theme.badgeBorder}44`, color: theme.badgeText }}
+      >
+        Mapa →
+      </span>
+    </button>
+  );
+}
 
-      {/* Clear 3-Step Visual Pipeline */}
+/** Ultra-clean single-strip 3-step summary with live Harmony proximity feedback */
+function CompactFlowStrip() {
+  const game = useGameStore((s) => s.game);
+  const flow = useGameStore((s) => s.flow);
+  const notation = game.settings.notation;
+  const requestCameraJump = useGameStore((s) => s.requestCameraJump);
+  const bonusPct = Math.round(flow.harmonicMultiplier.sub(1).mul(100).toNumber());
+  const tolerancePct = Math.round(getActivePlanetModifiers(game).harmonicTolerance * 100);
+  const spreadPct = Math.round(flow.delta * 100);
+
+  const pillTone = (sector: 'roots' | 'trunk' | 'canopy') => {
+    if (flow.isHarmonicResonance) return 'border-lumen/45 bg-lumen-soft/80 text-ink';
+    if (flow.bottleneck === sector) {
+      if (sector === 'trunk') return 'border-alert bg-alert-soft text-ink';
+      if (sector === 'canopy') return 'border-dew bg-dew-soft text-ink';
+      return 'border-sap bg-sap-soft text-ink';
+    }
+    return 'border-line bg-card text-ink-muted hover:text-ink';
+  };
+
+  return (
+    <div className="space-y-1.5">
       <div className="grid grid-cols-[1fr_auto_1fr_auto_1fr] items-center gap-1 text-center tabular-nums">
         <button
           type="button"
           onClick={() => requestCameraJump('roots')}
-          className={`rounded-lg border px-1.5 py-2 transition cursor-pointer ${stepStyle('roots')}`}
-          title="1. Raízes puxam seiva do solo"
+          className={`rounded-lg border px-1.5 py-1.5 transition cursor-pointer ${pillTone('roots')}`}
+          title="Ver Raízes"
         >
-          <div className="flex items-center justify-center gap-1 text-[10px] font-bold uppercase text-sap">
-            <RootIcon size={11} />
-            <span>Raízes</span>
-          </div>
-          <div className="text-xs font-extrabold mt-0.5">
+          <div className="text-[9.5px] font-bold uppercase text-sap">Raízes</div>
+          <div className="text-[11px] font-extrabold text-ink">
             {formatDecimal(flow.rootRate, notation)}/s
           </div>
-          <div className="text-[9.5px] text-ink-muted mt-0.5">Puxam seiva</div>
         </button>
 
-        <ArrowRightIcon size={12} className="text-ink-soft shrink-0" />
+        <ArrowRightIcon size={11} className="text-ink-soft shrink-0" />
 
         <button
           type="button"
           onClick={() => requestCameraJump('trunk')}
-          className={`rounded-lg border px-1.5 py-2 transition cursor-pointer ${stepStyle('trunk')}`}
-          title="2. Tronco sobe a seiva para a copa"
+          className={`rounded-lg border px-1.5 py-1.5 transition cursor-pointer ${pillTone('trunk')}`}
+          title="Ver Tronco"
         >
-          <div className="flex items-center justify-center gap-1 text-[10px] font-bold uppercase text-dew">
-            <TrunkIcon size={11} />
-            <span>Tronco</span>
-          </div>
-          <div className="text-xs font-extrabold mt-0.5">
+          <div className="text-[9.5px] font-bold uppercase text-dew">Tronco</div>
+          <div className="text-[11px] font-extrabold text-ink">
             {formatDecimal(flow.trunkRate, notation)}/s
           </div>
-          <div className="text-[9.5px] text-ink-muted mt-0.5">Sobe seiva</div>
         </button>
 
-        <ArrowRightIcon size={12} className="text-ink-soft shrink-0" />
+        <ArrowRightIcon size={11} className="text-ink-soft shrink-0" />
 
         <button
           type="button"
           onClick={() => requestCameraJump('canopy')}
-          className={`rounded-lg border px-1.5 py-2 transition cursor-pointer ${stepStyle('canopy')}`}
-          title="3. Copa transforma seiva em Luz (LM)"
+          className={`rounded-lg border px-1.5 py-1.5 transition cursor-pointer ${pillTone('canopy')}`}
+          title="Ver Copa"
         >
-          <div className="flex items-center justify-center gap-1 text-[10px] font-bold uppercase text-lumen">
-            <CanopyIcon size={11} />
-            <span>Copa</span>
-          </div>
-          <div className="text-xs font-extrabold mt-0.5">
+          <div className="text-[9.5px] font-bold uppercase text-lumen">Copa</div>
+          <div className="text-[11px] font-extrabold text-ink">
             {formatDecimal(flow.canopyRate, notation)}/s
           </div>
-          <div className="text-[9.5px] text-ink-muted mt-0.5">Gera Luz</div>
         </button>
       </div>
 
-      {/* Plain-Portuguese Action Coach Sentence */}
-      <p
-        className={`text-[11px] leading-snug rounded-lg px-2.5 py-1.5 font-medium ${
-          flow.isHarmonicResonance
-            ? 'bg-lumen-soft/75 text-lumen border border-lumen/25'
-            : 'bg-parchment text-ink-muted border border-line/70'
-        }`}
-      >
-        {coachMessage}
-      </p>
-
-      {/* Only show stored sap gauges once sap actually accumulates (keeps early UI clean!) */}
-      {hasStoredSap && (
-        <div className="grid grid-cols-2 gap-2.5 text-[11px] tabular-nums pt-0.5">
-          <div className="space-y-1">
-            <div className="flex justify-between text-ink-muted">
-              <span className="font-medium">Seiva no solo</span>
-              <span className="font-bold text-ink">{formatDecimal(rawSapBuffer, notation)}</span>
-            </div>
-            <div className="h-1.5 rounded-full bg-well border border-line/60 overflow-hidden">
-              <div
-                className="h-full rounded-full bg-sap transition-[width] duration-150"
-                style={{ width: `${subPct}%` }}
-              />
-            </div>
-          </div>
-          <div className="space-y-1">
-            <div className="flex justify-between text-ink-muted">
-              <span className="font-medium">Seiva na copa</span>
-              <span className="font-bold text-ink">{formatDecimal(canopySapBuffer, notation)}</span>
-            </div>
-            <div className="h-1.5 rounded-full bg-well border border-line/60 overflow-hidden">
-              <div
-                className="h-full rounded-full bg-dew transition-[width] duration-150"
-                style={{ width: `${canopyPct}%` }}
-              />
-            </div>
-          </div>
+      {flow.isHarmonicResonance ? (
+        <div className="rounded-lg bg-lumen-soft/80 border border-lumen/30 px-2.5 py-1 text-[11px] font-bold text-lumen flex items-center justify-center gap-1.5">
+          <ResonanceIcon size={13} />
+          <span>Harmonia ativa · +{bonusPct}% Luz</span>
+        </div>
+      ) : (
+        <div className="rounded-lg bg-well/65 border border-line/70 px-2.5 py-1 text-[10.5px] font-semibold text-ink-muted flex items-center justify-between gap-2 tabular-nums">
+          <span>
+            Diferença atual: <strong className="text-ink">{spreadPct}%</strong>
+          </span>
+          <span>Meta Harmonia: ≤{tolerancePct}%</span>
         </div>
       )}
     </div>
@@ -291,77 +225,70 @@ function TrunkUpgradeCard() {
   const notation = game.settings.notation;
   const canPulse = game.run.rawSapBuffer.gt(0);
   const buyDelta = preview.count > 0 ? preview.count : 1;
-  const gainDelta = computeTrunkGainPreview(game, buyDelta);
+  const gainDelta = previewTrunkRateGain(game, buyDelta);
 
   return (
     <div
-      className={`game-card rounded-xl p-3.5 space-y-2.5 transition ${
-        isBottleneck ? 'border-alert ring-1 ring-alert/35 bg-[#FFFBF5]' : ''
+      className={`game-card rounded-xl p-3 space-y-2 transition ${
+        isBottleneck ? 'border-alert ring-1 ring-alert/30 bg-[#FFFBF5]' : ''
       }`}
     >
-      <div className="flex items-start justify-between gap-2">
+      <div className="flex items-center justify-between gap-2">
         <button
           type="button"
           onClick={() => requestCameraJump('trunk')}
-          className="text-left min-w-0 cursor-pointer group"
+          className="flex items-center gap-1.5 min-w-0 cursor-pointer group"
         >
-          <div className="flex items-center gap-1.5 flex-wrap">
-            <span className="w-6 h-6 rounded-md bg-dew-soft text-dew flex items-center justify-center shrink-0">
-              <TrunkIcon size={14} />
+          <span className="w-6 h-6 rounded-md bg-dew-soft text-dew flex items-center justify-center shrink-0">
+            <TrunkIcon size={13} />
+          </span>
+          <span className="text-xs font-extrabold text-ink group-hover:text-sap transition">
+            Tronco
+          </span>
+          <span className="rounded bg-well border border-line px-1.5 py-0.5 text-[10px] font-bold text-ink tabular-nums">
+            Nv {game.run.trunkLevel}
+          </span>
+          {isBottleneck && (
+            <span className="rounded bg-alert-soft border border-alert/40 px-1.5 py-0.5 text-[9.5px] font-extrabold text-alert uppercase">
+              Melhorar
             </span>
-            <span className="text-sm font-bold text-ink group-hover:text-sap transition">
-              Tronco
-            </span>
-            <span className="rounded-md bg-well border border-line px-1.5 py-0.5 text-[10px] font-extrabold text-ink tabular-nums">
-              {t('actions.level', { level: game.run.trunkLevel })}
-            </span>
-            {isBottleneck && (
-              <span className="rounded-md bg-alert-soft border border-alert/40 px-1.5 py-0.5 text-[10px] font-extrabold text-alert uppercase">
-                Melhorar
-              </span>
-            )}
-          </div>
-          <p className="text-xs text-ink-muted mt-1">Leva a seiva das raízes até a copa.</p>
+          )}
         </button>
 
-        <div className="text-right shrink-0 tabular-nums">
-          <div className="text-xs font-extrabold text-dew">
-            {formatDecimal(flow.trunkRate, notation)}/s
-          </div>
-          <div className="text-[10px] text-ink-soft">velocidade</div>
-        </div>
+        <span className="text-xs font-extrabold text-dew tabular-nums shrink-0">
+          {formatDecimal(flow.trunkRate, notation)}/s
+        </span>
       </div>
 
       <MilestoneBar level={game.run.trunkLevel} accentClass={isBottleneck ? 'bg-alert' : 'bg-dew'} />
 
-      <div className="flex gap-2">
+      <div className="flex gap-1.5">
         <button
           type="button"
           onClick={pulseTrunk}
           disabled={!canPulse}
-          title={canPulse ? 'Sobe a seiva do solo para a copa agora' : 'Sem seiva sobrando no solo'}
-          className={`min-h-[44px] px-3 rounded-xl text-xs font-bold flex items-center gap-1.5 shrink-0 ${
+          title={canPulse ? 'Subir seiva agora' : 'Sem seiva acumulada no solo'}
+          className={`min-h-[40px] px-2.5 rounded-xl text-xs font-bold flex items-center gap-1 shrink-0 ${
             canPulse ? 'game-btn-secondary cursor-pointer' : 'game-btn-disabled'
           }`}
         >
-          <PulseIcon size={14} />
-          <span>Subir</span>
+          <PulseIcon size={13} />
         </button>
 
         <button
           type="button"
           onClick={upgradeTrunk}
           disabled={!preview.canAfford}
-          className={`flex-1 min-h-[44px] rounded-xl px-3.5 text-left flex items-center justify-between gap-2 tabular-nums ${
+          className={`flex-1 min-h-[40px] rounded-xl px-3 text-left flex items-center justify-between gap-2 tabular-nums ${
             preview.canAfford ? 'game-btn-primary cursor-pointer' : 'game-btn-disabled'
           }`}
         >
           <div className="leading-tight">
-            <div className="text-xs font-bold">Evoluir +{buyDelta}</div>
+            <span className="text-xs font-bold">Evoluir +{buyDelta}</span>
             {gainDelta.gt(0) && (
-              <div className="text-[10px] font-semibold opacity-90">
+              <span className="text-[10px] font-semibold opacity-90 ml-1.5">
                 +{formatDecimal(gainDelta, notation)}/s
-              </div>
+              </span>
             )}
           </div>
           <span className="text-xs font-extrabold shrink-0">
@@ -390,7 +317,7 @@ function CanopyUpgradeCard({ showTierUpgrade }: { showTierUpgrade: boolean }) {
   const currentTierMeta = getCanopyTierMeta(game.run.canopyTier);
   const canPulse = game.run.canopySapBuffer.gt(0);
   const buyDelta = preview.count > 0 ? preview.count : 1;
-  const gainDelta = computeCanopyGainPreview(game, buyDelta);
+  const gainDelta = previewCanopyRateGain(game, buyDelta);
 
   const nextSkyBarrier =
     game.run.canopyTier < MAX_CANOPY_TIER
@@ -400,46 +327,39 @@ function CanopyUpgradeCard({ showTierUpgrade }: { showTierUpgrade: boolean }) {
   return (
     <div className="space-y-2.5">
       <div
-        className={`game-card rounded-xl p-3.5 space-y-2.5 transition ${
-          isBottleneck ? 'border-dew ring-1 ring-dew/35 bg-[#F7FBFE]' : ''
+        className={`game-card rounded-xl p-3 space-y-2 transition ${
+          isBottleneck ? 'border-dew ring-1 ring-dew/30 bg-[#F7FBFE]' : ''
         }`}
       >
-        <div className="flex items-start justify-between gap-2">
+        <div className="flex items-center justify-between gap-2">
           <button
             type="button"
             onClick={() => requestCameraJump('canopy')}
-            className="text-left min-w-0 cursor-pointer group"
+            className="flex items-center gap-1.5 min-w-0 cursor-pointer group"
           >
-            <div className="flex items-center gap-1.5 flex-wrap">
-              <span className="w-6 h-6 rounded-md bg-lumen-soft text-lumen flex items-center justify-center shrink-0">
-                <CanopyIcon size={14} />
-              </span>
-              <span className="text-sm font-bold text-ink group-hover:text-lumen transition">
-                Copa da Árvore
-              </span>
-              <span className="rounded-md bg-well border border-line px-1.5 py-0.5 text-[10px] font-extrabold text-ink tabular-nums">
-                {t('actions.level', { level: game.run.canopyLevel })}
-              </span>
-              {isBottleneck && (
-                <span className="rounded-md bg-dew-soft border border-dew/40 px-1.5 py-0.5 text-[10px] font-extrabold text-dew uppercase">
-                  Melhorar
+            <span className="w-6 h-6 rounded-md bg-lumen-soft text-lumen flex items-center justify-center shrink-0">
+              <CanopyIcon size={13} />
+            </span>
+            <div className="text-left min-w-0">
+              <div className="flex items-center gap-1.5 flex-wrap">
+                <span className="text-xs font-extrabold text-ink group-hover:text-lumen transition">
+                  Copa · {t(currentTierMeta.nameKey)}
                 </span>
-              )}
+                <span className="rounded bg-well border border-line px-1.5 py-0.5 text-[10px] font-bold text-ink tabular-nums">
+                  Nv {game.run.canopyLevel}
+                </span>
+                {isBottleneck && (
+                  <span className="rounded bg-dew-soft border border-dew/40 px-1.5 py-0.5 text-[9.5px] font-extrabold text-dew uppercase">
+                    Melhorar
+                  </span>
+                )}
+              </div>
             </div>
-            <p className="text-xs text-ink-muted mt-1">
-              Altura atual: <strong>{t(currentTierMeta.nameKey)}</strong> ({currentTierMeta.altitudeLabel})
-            </p>
-            <p className="text-[11px] font-semibold text-lumen mt-0.5">
-              {t(currentTierMeta.bonusKey)}
-            </p>
           </button>
 
-          <div className="text-right shrink-0 tabular-nums">
-            <div className="text-xs font-extrabold text-lumen">
-              {formatDecimal(flow.canopyRate, notation)}/s
-            </div>
-            <div className="text-[10px] text-ink-soft">gera Luz</div>
-          </div>
+          <span className="text-xs font-extrabold text-lumen tabular-nums shrink-0">
+            {formatDecimal(flow.canopyRate, notation)}/s
+          </span>
         </div>
 
         <MilestoneBar
@@ -447,36 +367,33 @@ function CanopyUpgradeCard({ showTierUpgrade }: { showTierUpgrade: boolean }) {
           accentClass={isBottleneck ? 'bg-dew' : 'bg-lumen-bright'}
         />
 
-        <div className="flex gap-2">
+        <div className="flex gap-1.5">
           <button
             type="button"
             onClick={pulseCanopy}
             disabled={!canPulse}
-            title={
-              canPulse ? 'Transforma a seiva da copa em Luz agora' : 'Sem seiva acumulada na copa'
-            }
-            className={`min-h-[44px] px-3 rounded-xl text-xs font-bold flex items-center gap-1.5 shrink-0 ${
+            title={canPulse ? 'Colher Luz agora' : 'Sem seiva acumulada na copa'}
+            className={`min-h-[40px] px-2.5 rounded-xl text-xs font-bold flex items-center gap-1 shrink-0 ${
               canPulse ? 'game-btn-secondary cursor-pointer' : 'game-btn-disabled'
             }`}
           >
-            <PulseIcon size={14} />
-            <span>Colher</span>
+            <PulseIcon size={13} />
           </button>
 
           <button
             type="button"
             onClick={upgradeCanopy}
             disabled={!preview.canAfford}
-            className={`flex-1 min-h-[44px] rounded-xl px-3.5 text-left flex items-center justify-between gap-2 tabular-nums ${
+            className={`flex-1 min-h-[40px] rounded-xl px-3 text-left flex items-center justify-between gap-2 tabular-nums ${
               preview.canAfford ? 'game-btn-gold cursor-pointer' : 'game-btn-disabled'
             }`}
           >
             <div className="leading-tight">
-              <div className="text-xs font-bold">Evoluir +{buyDelta}</div>
+              <span className="text-xs font-bold">Evoluir +{buyDelta}</span>
               {gainDelta.gt(0) && (
-                <div className="text-[10px] font-semibold opacity-95">
+                <span className="text-[10px] font-semibold opacity-95 ml-1.5">
                   +{formatDecimal(gainDelta, notation)}/s
-                </div>
+                </span>
               )}
             </div>
             <span className="text-xs font-extrabold shrink-0">
@@ -490,7 +407,7 @@ function CanopyUpgradeCard({ showTierUpgrade }: { showTierUpgrade: boolean }) {
       {showTierUpgrade && nextSkyBarrier && <BarrierCard kind="sky" id={nextSkyBarrier.id} />}
 
       {showTierUpgrade && game.run.canopyTier >= MAX_CANOPY_TIER && (
-        <div className="rounded-xl border border-lumen/35 bg-lumen-soft px-3 py-2.5 text-xs font-semibold text-lumen">
+        <div className="rounded-xl border border-lumen/35 bg-lumen-soft px-3 py-2 text-xs font-semibold text-lumen">
           {t('panel.allCanopyComplete')}
         </div>
       )}
@@ -498,7 +415,13 @@ function CanopyUpgradeCard({ showTierUpgrade }: { showTierUpgrade: boolean }) {
   );
 }
 
-function RootNodeCard({ rootId }: { rootId: number }) {
+function RootNodeCard({
+  rootId,
+  highlightRecommended = false,
+}: {
+  rootId: number;
+  highlightRecommended?: boolean;
+}) {
   const game = useGameStore((s) => s.game);
   const flow = useGameStore((s) => s.flow);
   const buyMode = useGameStore((s) => s.buyMode);
@@ -519,30 +442,26 @@ function RootNodeCard({ rootId }: { rootId: number }) {
   const notation = game.settings.notation;
   const effectiveMode: BuyMode = shiftHeld ? 'max' : buyMode;
   const isRootsBottleneck = !flow.isHarmonicResonance && flow.bottleneck === 'roots';
+  const showHighlight = isRootsBottleneck && highlightRecommended;
   const soilBarrier = getSoilBarrierForRoot(rootId);
   const barrierBlocked =
     soilBarrier !== undefined && !game.run.brokenSoilBarriers.includes(soilBarrier.id);
 
   if (!node.unlocked) {
-    const unlockCost = getRootUnlockCost(rootId);
+    const unlockCost = getEffectiveRootUnlockCost(game, rootId);
     const canAfford = prevUnlocked && !barrierBlocked && game.run.lumen.gte(unlockCost);
 
     return (
-      <div className="rounded-xl border border-dashed border-line-strong bg-parchment/80 p-3 space-y-2">
+      <div className="rounded-xl border border-dashed border-line-strong bg-parchment/80 p-2.5 space-y-2">
         <div className="flex items-center justify-between gap-2">
-          <div className="min-w-0">
-            <div className="text-xs font-bold text-ink flex items-center gap-1.5">
-              <LockIcon size={12} className="text-ink-soft shrink-0" />
-              <span className="truncate">
-                Raiz #{rootId} · {t(meta.nameKey)}
-              </span>
-            </div>
-            <div className="text-[11px] text-ink-muted mt-0.5">
-              {t(biome.nameKey)} · {meta.depthMeters}m de profundidade
-            </div>
+          <div className="text-xs font-bold text-ink flex items-center gap-1.5 min-w-0">
+            <LockIcon size={12} className="text-ink-soft shrink-0" />
+            <span className="truncate">
+              Raiz #{rootId} · {t(meta.nameKey)}
+            </span>
           </div>
-          <span className="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-well text-ink-muted shrink-0">
-            Nova Raiz
+          <span className="text-[10px] font-semibold text-ink-soft shrink-0">
+            {meta.depthMeters}m
           </span>
         </div>
 
@@ -550,7 +469,7 @@ function RootNodeCard({ rootId }: { rootId: number }) {
           type="button"
           onClick={() => unlockRoot(rootId)}
           disabled={!canAfford}
-          className={`w-full min-h-[42px] rounded-xl px-3.5 flex items-center justify-between text-xs font-bold tabular-nums ${
+          className={`w-full min-h-[38px] rounded-xl px-3 flex items-center justify-between text-xs font-bold tabular-nums ${
             canAfford ? 'game-btn-primary cursor-pointer' : 'game-btn-disabled'
           }`}
         >
@@ -558,8 +477,8 @@ function RootNodeCard({ rootId }: { rootId: number }) {
             {barrierBlocked && soilBarrier
               ? t('barriers.soilLockedHint', { name: t(soilBarrier.nameKey) })
               : prevUnlocked
-                ? 'Desbloquear nova raiz'
-                : 'Desbloqueie a raiz anterior primeiro'}
+                ? 'Desbloquear raiz'
+                : 'Bloqueada'}
           </span>
           <span className="shrink-0 font-extrabold">{formatDecimal(unlockCost, notation)} LM</span>
         </button>
@@ -568,79 +487,75 @@ function RootNodeCard({ rootId }: { rootId: number }) {
   }
 
   const preview = previewRootUpgrade(game, rootId, effectiveMode);
-  const nodeProd = getRootProduction(rootId, node.level);
-  const pct = flow.rootRate.gt(0)
-    ? Math.min(100, Math.round(nodeProd.div(flow.rootRate).toNumber() * 100))
+  const nodeProd = getEffectiveRootProduction(game, rootId, true);
+  const sharePct = flow.rootRate.gt(0)
+    ? Math.min(100, Math.round(nodeProd.div(flow.rootRate).mul(100).toNumber()))
     : 0;
   const buyDelta = preview.count > 0 ? preview.count : 1;
-  const gainDelta = computeRootGainPreview(game, rootId, buyDelta);
+  const gainDelta = previewRootRateGain(game, rootId, buyDelta);
 
   return (
     <div
       className={`game-card rounded-xl p-3 space-y-2 transition ${
-        isRootsBottleneck && rootId === 1 ? 'border-sap ring-1 ring-sap/30 bg-[#F7FBF8]' : ''
+        showHighlight ? 'border-sap ring-1 ring-sap/30 bg-[#F7FBF8]' : ''
       }`}
-      style={{ borderLeftWidth: 4, borderLeftColor: biome.accent }}
+      style={{ borderLeftWidth: 3.5, borderLeftColor: biome.accent }}
     >
-      <div className="flex items-start justify-between gap-2">
+      <div className="flex items-center justify-between gap-2">
         <button
           type="button"
           onClick={() => requestCameraJump({ rootId })}
-          className="text-left min-w-0 cursor-pointer group"
+          className="flex items-center gap-1.5 min-w-0 cursor-pointer group"
         >
-          <div className="flex items-center gap-1.5 flex-wrap">
-            <span className="text-xs font-bold text-ink group-hover:text-sap transition truncate">
-              Raiz #{rootId} · {t(meta.nameKey)}
+          <span className="text-xs font-extrabold text-ink group-hover:text-sap transition truncate">
+            Raiz #{rootId} · {t(meta.nameKey)}
+          </span>
+          <span className="rounded bg-well border border-line px-1.5 py-0.5 text-[10px] font-bold text-ink tabular-nums shrink-0">
+            Nv {node.level}
+          </span>
+          {showHighlight && (
+            <span className="rounded bg-sap-soft border border-sap/35 px-1.5 py-0.5 text-[9.5px] font-extrabold text-sap uppercase shrink-0">
+              Melhorar
             </span>
-            <span className="rounded bg-well border border-line px-1.5 py-0.5 text-[10px] font-extrabold text-ink tabular-nums">
-              {t('actions.level', { level: node.level })}
-            </span>
-            {isRootsBottleneck && rootId === 1 && (
-              <span className="rounded bg-sap-soft border border-sap/35 px-1.5 py-0.5 text-[9.5px] font-extrabold text-sap uppercase">
-                Melhorar
-              </span>
-            )}
-          </div>
-          <div className="text-[11px] text-ink-muted mt-0.5 tabular-nums">
-            {meta.depthMeters}m de profundidade · {pct}% da sua seiva
-          </div>
+          )}
         </button>
 
         <div className="text-right shrink-0 tabular-nums">
           <div className="text-xs font-extrabold" style={{ color: biome.accent }}>
             {formatDecimal(nodeProd, notation)}/s
           </div>
-          <div className="text-[10px] text-ink-soft">seiva</div>
+          {sharePct > 0 && sharePct < 100 && (
+            <div className="text-[9.5px] font-semibold text-ink-soft">{sharePct}%</div>
+          )}
         </div>
       </div>
 
       <MilestoneBar level={node.level} accentClass="bg-sap" />
 
-      <div className="flex gap-2">
+      <div className="flex gap-1.5">
         <button
           type="button"
           onClick={() => pulseRoot(rootId)}
-          title="Puxa seiva do solo agora mesmo"
-          className="min-h-[42px] px-3 rounded-xl game-btn-secondary text-xs font-bold flex items-center gap-1.5 cursor-pointer shrink-0"
+          title="Puxar seiva agora"
+          className="min-h-[38px] px-2.5 rounded-xl game-btn-secondary text-xs font-bold flex items-center gap-1 cursor-pointer shrink-0"
         >
           <PulseIcon size={13} />
-          <span>Puxar</span>
         </button>
 
         <button
           type="button"
           onClick={() => upgradeRoot(rootId)}
           disabled={!preview.canAfford}
-          className={`flex-1 min-h-[42px] rounded-xl px-3.5 text-left flex items-center justify-between gap-2 text-xs font-bold tabular-nums ${
+          className={`flex-1 min-h-[38px] rounded-xl px-3 text-left flex items-center justify-between gap-2 text-xs font-bold tabular-nums ${
             preview.canAfford ? 'game-btn-primary cursor-pointer' : 'game-btn-disabled'
           }`}
         >
           <div className="leading-tight">
-            <div>Evoluir +{buyDelta}</div>
+            <span>Evoluir +{buyDelta}</span>
             {gainDelta.gt(0) && (
-              <div className="text-[10px] font-semibold opacity-90">
+              <span className="text-[10px] font-semibold opacity-90 ml-1.5">
                 +{formatDecimal(gainDelta, notation)}/s
-              </div>
+              </span>
             )}
           </div>
           <span className="font-extrabold shrink-0">
@@ -658,9 +573,10 @@ function SettingsPanel({ onResetConfirm }: { onResetConfirm: () => void }) {
   const lastSavedAt = useGameStore((s) => s.lastSavedAt);
   const updateSettings = useGameStore((s) => s.updateSettings);
   const saveNow = useGameStore((s) => s.saveNow);
-  const setSaveTransferModalOpen = useGameStore((s) => s.setSaveTransferModalOpen);
+  const setRankModalOpen = useGameStore((s) => s.setRankModalOpen);
   const debugPrepareEnding = useGameStore((s) => s.debugPrepareEnding);
   const debugUnlockEndless = useGameStore((s) => s.debugUnlockEndless);
+  const debugSwitchPlanet = useGameStore((s) => s.debugSwitchPlanet);
   const openEndingRitual = useGameStore((s) => s.openEndingRitual);
   const pwa = usePwaInstall();
   const [justSaved, setJustSaved] = useState(false);
@@ -688,7 +604,6 @@ function SettingsPanel({ onResetConfirm }: { onResetConfirm: () => void }) {
               })
             : t('save.notSavedYet')}
         </div>
-        <p className="text-[11px] text-ink-soft">{t('save.autosaveHint')}</p>
         <div className="grid grid-cols-[auto_1fr] gap-2">
           <button
             type="button"
@@ -706,10 +621,10 @@ function SettingsPanel({ onResetConfirm }: { onResetConfirm: () => void }) {
           </button>
           <button
             type="button"
-            onClick={() => setSaveTransferModalOpen(true)}
+            onClick={() => setRankModalOpen(true)}
             className="min-h-[40px] px-3 rounded-xl game-btn-primary text-[11px] font-bold cursor-pointer whitespace-nowrap"
           >
-            {t('save.openTransfer')}
+            Conta &amp; Rank Global
           </button>
         </div>
       </div>
@@ -733,10 +648,6 @@ function SettingsPanel({ onResetConfirm }: { onResetConfirm: () => void }) {
           </span>
         </div>
 
-        <p className="text-[11px] text-ink-muted">
-          {pwa.swControlling ? t('pwa.offlineReady') : t('pwa.offlinePending')}
-        </p>
-
         {pwa.isInstalled ? (
           <div className="rounded-lg border border-sap/30 bg-sap-soft px-3 py-2 text-xs font-bold text-sap text-center flex items-center justify-center gap-1.5">
             <CheckIcon size={14} />
@@ -746,7 +657,7 @@ function SettingsPanel({ onResetConfirm }: { onResetConfirm: () => void }) {
           <button
             type="button"
             onClick={() => void pwa.promptInstall()}
-            className="w-full min-h-[42px] rounded-xl game-btn-primary text-xs font-bold cursor-pointer"
+            className="w-full min-h-[40px] rounded-xl game-btn-primary text-xs font-bold cursor-pointer"
           >
             {t('pwa.installBtn')}
           </button>
@@ -767,7 +678,7 @@ function SettingsPanel({ onResetConfirm }: { onResetConfirm: () => void }) {
               key={mode}
               type="button"
               onClick={() => updateSettings({ notation: mode })}
-              className={`min-h-[38px] rounded-lg border px-2 text-[11px] font-bold cursor-pointer transition ${
+              className={`min-h-[36px] rounded-lg border px-2 text-[11px] font-bold cursor-pointer transition ${
                 settings.notation === mode
                   ? 'border-sap bg-sap-soft text-sap'
                   : 'border-line bg-parchment text-ink-muted hover:text-ink'
@@ -821,9 +732,6 @@ function SettingsPanel({ onResetConfirm }: { onResetConfirm: () => void }) {
             onChange={(e) => updateSettings({ ambientVolume: Number(e.target.value) })}
             className="w-full accent-[#1E6E9E] cursor-pointer"
           />
-          <p className="text-[11px] text-ink-soft">
-            Som suave da natureza que muda conforme a altura ou profundidade.
-          </p>
         </div>
       </div>
 
@@ -847,8 +755,8 @@ function SettingsPanel({ onResetConfirm }: { onResetConfirm: () => void }) {
         </div>
       </div>
 
-      <div className="hidden min-[900px]:block game-card rounded-xl p-3.5 space-y-2 text-xs text-ink-muted">
-        <h3 className="text-xs font-extrabold uppercase tracking-wider text-ink-muted">
+      <div className="hidden min-[900px]:block game-card rounded-xl p-3.5 space-y-1.5 text-xs text-ink-muted">
+        <h3 className="text-xs font-extrabold uppercase tracking-wider text-ink-muted mb-1">
           {t('settings.shortcutsTitle')}
         </h3>
         <div className="flex justify-between">
@@ -857,35 +765,28 @@ function SettingsPanel({ onResetConfirm }: { onResetConfirm: () => void }) {
         </div>
         <div className="flex justify-between">
           <span className="font-mono font-bold text-ink">Espaço</span>
-          <span>Acelerar a área visível</span>
+          <span>Acelerar árvore</span>
         </div>
         <div className="flex justify-between">
-          <span className="font-mono font-bold text-ink">B</span>
-          <span>Ir para a área recomendada</span>
-        </div>
-        <div className="flex justify-between">
-          <span className="font-mono font-bold text-ink">1–7</span>
-          <span>Trocar abas</span>
+          <span className="font-mono font-bold text-ink">M / Esc</span>
+          <span>Abrir / fechar menu</span>
         </div>
         <div className="flex justify-between">
           <span className="font-mono font-bold text-ink">Shift</span>
-          <span>Segurar para comprar Máx</span>
+          <span>Segurar para Máx</span>
         </div>
       </div>
 
       {debugEnabled && (
         <div className="game-card rounded-xl border-l-4 border-l-lumen p-3.5 space-y-2">
-          <div>
-            <h3 className="text-xs font-extrabold uppercase tracking-wider text-lumen">
-              {t('debug.title')}
-            </h3>
-            <p className="text-[11px] text-ink-muted mt-0.5">{t('debug.subtitle')}</p>
-          </div>
+          <h3 className="text-xs font-extrabold uppercase tracking-wider text-lumen">
+            {t('debug.title')}
+          </h3>
           <div className="grid grid-cols-1 gap-1.5">
             <button
               type="button"
               onClick={debugPrepareEnding}
-              className="min-h-[38px] rounded-lg game-btn-secondary text-xs font-bold cursor-pointer"
+              className="min-h-[36px] rounded-lg game-btn-secondary text-xs font-bold cursor-pointer"
             >
               {t('debug.prepareEnding')}
             </button>
@@ -895,17 +796,32 @@ function SettingsPanel({ onResetConfirm }: { onResetConfirm: () => void }) {
                 debugPrepareEnding();
                 openEndingRitual();
               }}
-              className="min-h-[38px] rounded-lg game-btn-gold text-xs font-bold cursor-pointer"
+              className="min-h-[36px] rounded-lg game-btn-gold text-xs font-bold cursor-pointer"
             >
               {t('debug.openRitual')}
             </button>
             <button
               type="button"
               onClick={debugUnlockEndless}
-              className="min-h-[38px] rounded-lg game-btn-cosmic text-xs font-bold cursor-pointer"
+              className="min-h-[36px] rounded-lg game-btn-cosmic text-xs font-bold cursor-pointer"
             >
               {t('debug.unlockEndless')}
             </button>
+          </div>
+          <div className="pt-1 space-y-1">
+            <div className="text-[10px] font-bold uppercase text-ink-muted">Testar Planetas</div>
+            <div className="grid grid-cols-5 gap-1">
+              {PLANETS.map((p) => (
+                <button
+                  key={p.id}
+                  type="button"
+                  onClick={() => debugSwitchPlanet(p.id as PlanetId)}
+                  className="min-h-[32px] rounded-lg border border-line bg-parchment hover:bg-well text-[10px] font-bold text-ink cursor-pointer"
+                >
+                  {p.order}
+                </button>
+              ))}
+            </div>
           </div>
         </div>
       )}
@@ -923,7 +839,7 @@ function ResetButton({ onConfirm }: { onConfirm: () => void }) {
       <button
         type="button"
         onClick={() => setConfirming(true)}
-        className="w-full min-h-[42px] rounded-xl border border-danger/35 bg-danger-soft hover:bg-[#F7DCD9] text-xs font-bold text-danger cursor-pointer transition"
+        className="w-full min-h-[40px] rounded-xl border border-danger/35 bg-danger-soft hover:bg-[#F7DCD9] text-xs font-bold text-danger cursor-pointer transition"
       >
         {t('settings.resetRun')}
       </button>
@@ -935,7 +851,7 @@ function ResetButton({ onConfirm }: { onConfirm: () => void }) {
       <button
         type="button"
         onClick={() => setConfirming(false)}
-        className="min-h-[42px] rounded-xl game-btn-secondary text-xs font-bold cursor-pointer"
+        className="min-h-[40px] rounded-xl game-btn-secondary text-xs font-bold cursor-pointer"
       >
         {t('settings.cancel')}
       </button>
@@ -945,7 +861,7 @@ function ResetButton({ onConfirm }: { onConfirm: () => void }) {
           onConfirm();
           setConfirming(false);
         }}
-        className="min-h-[42px] rounded-xl border border-[#8E2520] border-b-[3px] bg-danger hover:bg-[#C6423C] text-xs font-bold text-white cursor-pointer"
+        className="min-h-[40px] rounded-xl border border-[#8E2520] border-b-[3px] bg-danger hover:bg-[#C6423C] text-xs font-bold text-white cursor-pointer"
       >
         {t('settings.resetConfirm')}
       </button>
@@ -961,7 +877,7 @@ function CanopyBranchesAccordion({ canopyTier }: { canopyTier: number }) {
       <button
         type="button"
         onClick={() => setExpanded((v) => !v)}
-        className="w-full px-3.5 py-2.5 flex items-center justify-between text-[11px] font-extrabold uppercase tracking-wider text-ink-muted hover:bg-well/50 cursor-pointer transition"
+        className="w-full px-3 py-2 flex items-center justify-between text-[11px] font-bold text-ink-muted hover:bg-well/50 cursor-pointer transition"
       >
         <span className="flex items-center gap-1.5">
           <SparkleIcon size={13} className="text-lumen" />
@@ -970,18 +886,18 @@ function CanopyBranchesAccordion({ canopyTier }: { canopyTier: number }) {
           </span>
         </span>
         <ChevronDownIcon
-          size={15}
+          size={14}
           className={`text-ink-soft transition-transform ${expanded ? 'rotate-180' : ''}`}
         />
       </button>
       {expanded && (
-        <div className="p-3 pt-2 space-y-2 border-t border-line bg-parchment/50">
+        <div className="p-2.5 pt-2 space-y-2 border-t border-line bg-parchment/50">
           {CANOPY_TIERS.map((tier) => {
             const unlocked = canopyTier >= tier.id;
             return (
               <div
                 key={tier.id}
-                className={`rounded-lg border p-2.5 space-y-1.5 ${
+                className={`rounded-lg border p-2 space-y-1 ${
                   unlocked
                     ? 'border-line bg-card'
                     : 'border-dashed border-line-strong bg-parchment opacity-70'
@@ -996,16 +912,6 @@ function CanopyBranchesAccordion({ canopyTier }: { canopyTier: number }) {
                   </span>
                 </div>
                 <p className="text-[11px] text-ink-muted">{t(tier.bonusKey)}</p>
-                <div className="flex flex-wrap gap-1 pt-0.5">
-                  {tier.branchKeys.map((bKey) => (
-                    <span
-                      key={bKey}
-                      className="rounded bg-well border border-line/70 px-2 py-0.5 text-[10px] font-medium text-ink"
-                    >
-                      {t(bKey)}
-                    </span>
-                  ))}
-                </div>
               </div>
             );
           })}
@@ -1018,23 +924,21 @@ function CanopyBranchesAccordion({ canopyTier }: { canopyTier: number }) {
 export function UpgradePanel() {
   const activeTab = useGameStore((s) => s.activeTab);
   const setActiveTab = useGameStore((s) => s.setActiveTab);
-  const sheetSnap = useGameStore((s) => s.sheetSnap);
-  const setSheetSnap = useGameStore((s) => s.setSheetSnap);
   const game = useGameStore((s) => s.game);
   const unreadJournalCount = useGameStore((s) => s.unreadJournalCount);
-  const roots = game.run.roots;
+  const buyMode = useGameStore((s) => s.buyMode);
+  const shiftHeld = useGameStore((s) => s.shiftHeld);
   const canopyTier = game.run.canopyTier;
   const resetGame = useGameStore((s) => s.resetGame);
-  const [tipDismissed, setTipDismissed] = useState(false);
+  const effectiveMode: BuyMode = shiftHeld ? 'max' : buyMode;
+  const smartRootId = pickSmartRootId(game, effectiveMode);
+  const unlockedRootsCount = countUnlockedRoots(game);
+  const nextLockedRootId = findNextLockedRootId(game);
+  const nextLockedBarrier = nextLockedRootId ? getSoilBarrierForRoot(nextLockedRootId) : undefined;
 
   const canPollinate = previewPollination(game).canPollinate;
   const planetReady =
     previewPlanetaryAwakening(game).canAwaken || canTriggerTrueEnding(game);
-  const isVeryEarlyGame =
-    !tipDismissed &&
-    game.run.trunkLevel <= 2 &&
-    game.run.canopyLevel <= 2 &&
-    (game.run.roots[1]?.level ?? 1) <= 3;
 
   const tabs: Array<{
     id: typeof activeTab;
@@ -1043,46 +947,39 @@ export function UpgradePanel() {
     badge?: string | number;
     badgeTone?: string;
   }> = [
-    { id: 'tree', label: 'Árvore', icon: <TreeIcon size={15} /> },
-    { id: 'roots', label: 'Raízes', icon: <RootIcon size={15} /> },
-    { id: 'guardians', label: 'Guardiões', icon: <GuardianIcon size={15} /> },
+    { id: 'tree', label: 'Árvore', icon: <TreeIcon size={14} /> },
+    { id: 'roots', label: 'Raízes', icon: <RootIcon size={14} /> },
+    { id: 'guardians', label: 'Guardiões', icon: <GuardianIcon size={14} /> },
     {
       id: 'mutations',
       label: 'Mutações',
-      icon: <PollenIcon size={15} />,
+      icon: <PollenIcon size={14} />,
       badge: canPollinate ? '!' : undefined,
       badgeTone: 'bg-pollen text-white',
     },
     {
       id: 'planets',
       label: 'Planetas',
-      icon: <CosmosIcon size={15} />,
+      icon: <CosmosIcon size={14} />,
       badge: planetReady ? '!' : undefined,
       badgeTone: 'bg-cosmic text-white',
     },
     {
       id: 'journal',
       label: 'Diário',
-      icon: <JournalIcon size={15} />,
+      icon: <JournalIcon size={14} />,
       badge: unreadJournalCount > 0 ? unreadJournalCount : undefined,
       badgeTone: 'bg-sap text-white',
     },
-    { id: 'settings', label: 'Opções', icon: <SettingsIcon size={15} /> },
+    { id: 'settings', label: 'Opções', icon: <SettingsIcon size={14} /> },
   ];
 
-  let nextUnlockableId = MAX_ROOT_NODE;
-  for (let i = 1; i <= MAX_ROOT_NODE; i += 1) {
-    if (!roots[i]?.unlocked) {
-      nextUnlockableId = i;
-      break;
-    }
-  }
-
   return (
-    <div className="flex flex-col h-full min-h-0">
+    <div className="flex flex-col h-full min-h-0 min-w-0 max-w-full">
+      {/* Clean wrapped pill tabs: ALL sections visible in 2 compact rows, zero horizontal scroll/overflow */}
       <nav
-        className="grid grid-cols-7 gap-0.5 sm:gap-1 px-1.5 sm:px-2 pt-0.5 pb-2 border-b border-line shrink-0"
-        aria-label="Seções do painel"
+        className="flex flex-wrap items-center gap-1 px-3 pt-0.5 pb-2.5 border-b border-line shrink-0"
+        aria-label="Seções do menu"
       >
         {tabs.map((tab) => {
           const active = activeTab === tab.id;
@@ -1090,23 +987,18 @@ export function UpgradePanel() {
             <button
               key={tab.id}
               type="button"
-              onClick={() => {
-                setActiveTab(tab.id);
-                if (sheetSnap === 'collapsed') {
-                  setSheetSnap('medium');
-                }
-              }}
-              className={`relative min-h-[44px] rounded-lg px-0 text-[8.5px] sm:text-[9.5px] tracking-tight font-bold flex flex-col items-center justify-center gap-0.5 border transition cursor-pointer ${
+              onClick={() => setActiveTab(tab.id)}
+              className={`relative min-h-[30px] rounded-xl px-2 py-1 text-[11px] font-bold flex items-center gap-1 border transition cursor-pointer whitespace-nowrap ${
                 active
-                  ? 'border-sap/50 bg-card text-sap shadow-xs'
-                  : 'border-transparent bg-transparent text-ink-muted hover:text-ink hover:bg-well/70'
+                  ? 'border-sap/55 bg-card text-sap shadow-xs'
+                  : 'border-transparent bg-well/65 text-ink-muted hover:text-ink hover:bg-well'
               }`}
             >
               {tab.icon}
-              <span className="truncate max-w-full leading-tight">{tab.label}</span>
+              <span>{tab.label}</span>
               {tab.badge !== undefined && (
                 <span
-                  className={`absolute -top-1 -right-0.5 min-w-[16px] h-[16px] px-1 rounded-full text-[9px] font-extrabold flex items-center justify-center shadow-xs ${
+                  className={`min-w-[16px] h-[16px] px-1 rounded-full text-[9px] font-extrabold flex items-center justify-center ${
                     tab.badgeTone ?? 'bg-lumen text-white'
                   }`}
                 >
@@ -1119,7 +1011,7 @@ export function UpgradePanel() {
       </nav>
 
       {(activeTab === 'tree' || activeTab === 'roots') && (
-        <div className="px-3 pt-2.5 pb-2 shrink-0">
+        <div className="px-3 pt-2.5 pb-1.5 shrink-0">
           <BuyModeToggle />
         </div>
       )}
@@ -1127,72 +1019,39 @@ export function UpgradePanel() {
       <div className="flex-1 min-h-0 overflow-y-auto astra-scroll px-3 pt-2 pb-safe space-y-3">
         {activeTab === 'tree' && (
           <>
-            {isVeryEarlyGame && (
-              <div className="rounded-xl border border-sap/30 bg-sap-soft/85 px-3 py-2.5 flex items-start justify-between gap-2 text-[11px] text-ink">
-                <p className="leading-snug">
-                  <strong className="text-sap">Comece por aqui:</strong> evolua a{' '}
-                  <strong>Raiz #1</strong> ou toque na árvore{' '}
-                  <span className="hidden min-[900px]:inline">à esquerda</span>
-                  <span className="min-[900px]:hidden">acima</span> para gerar{' '}
-                  <strong>Luz (LM)</strong> mais rápido.
-                </p>
+            <ActivePlanetStrip />
+
+            <CompactFlowStrip />
+
+            {/* Focused Roots Section: always shows Smart Active Root + Next Locked Root (never buries Trunk & Canopy!) */}
+            <div className="space-y-2">
+              <div className="flex items-center justify-between px-0.5">
+                <span className="text-[10.5px] font-extrabold uppercase tracking-wider text-sap flex items-center gap-1">
+                  <RootIcon size={12} />
+                  <span>Raiz em Foco ({unlockedRootsCount}/{MAX_ROOT_NODE})</span>
+                </span>
                 <button
                   type="button"
-                  onClick={() => setTipDismissed(true)}
-                  aria-label="Fechar dica"
-                  className="p-0.5 rounded text-ink-soft hover:text-ink cursor-pointer shrink-0"
+                  onClick={() => setActiveTab('roots')}
+                  className="text-[10.5px] font-bold text-sap hover:underline cursor-pointer"
                 >
-                  <CloseIcon size={13} />
+                  Ver todas ({unlockedRootsCount}/{MAX_ROOT_NODE}) →
                 </button>
               </div>
-            )}
 
-            <FlowDiagnosticBar />
+              <RootNodeCard rootId={smartRootId} highlightRecommended />
 
-            {/* Natural Step 1 -> Step 2 -> Step 3 Order */}
-            <div className="space-y-2">
-              <div className="flex items-center justify-between px-0.5">
-                <span className="text-[11px] font-extrabold uppercase tracking-wider text-sap flex items-center gap-1.5">
-                  <RootIcon size={13} />
-                  <span>
-                    1. Raízes ({Math.max(1, nextUnlockableId - (roots[nextUnlockableId]?.unlocked ? 0 : 1))}/{MAX_ROOT_NODE})
-                  </span>
-                </span>
-                <span className="text-[10px] font-medium text-ink-soft">Puxam seiva do solo</span>
-              </div>
-              {ROOT_NODES_META.filter((n) => n.id <= nextUnlockableId).map((n) => {
-                const barrier = getSoilBarrierForRoot(n.id);
-                return (
-                  <div key={n.id} className="space-y-2">
-                    {barrier && <BarrierCard kind="soil" id={barrier.id} />}
-                    <RootNodeCard rootId={n.id} />
-                  </div>
-                );
-              })}
+              {nextLockedBarrier && !game.run.brokenSoilBarriers.includes(nextLockedBarrier.id) && (
+                <BarrierCard kind="soil" id={nextLockedBarrier.id} />
+              )}
+
+              {nextLockedRootId !== null && <RootNodeCard rootId={nextLockedRootId} />}
             </div>
 
-            <div className="space-y-2">
-              <div className="flex items-center justify-between px-0.5">
-                <span className="text-[11px] font-extrabold uppercase tracking-wider text-dew flex items-center gap-1.5">
-                  <TrunkIcon size={13} />
-                  <span>2. Tronco</span>
-                </span>
-                <span className="text-[10px] font-medium text-ink-soft">Sobe a seiva</span>
-              </div>
-              <TrunkUpgradeCard />
-            </div>
+            <TrunkUpgradeCard />
 
-            <div className="space-y-2">
-              <div className="flex items-center justify-between px-0.5">
-                <span className="text-[11px] font-extrabold uppercase tracking-wider text-lumen flex items-center gap-1.5">
-                  <CanopyIcon size={13} />
-                  <span>3. Copa da Árvore</span>
-                </span>
-                <span className="text-[10px] font-medium text-ink-soft">Transforma em Luz</span>
-              </div>
-              <CanopyUpgradeCard showTierUpgrade />
-              <CanopyBranchesAccordion canopyTier={canopyTier} />
-            </div>
+            <CanopyUpgradeCard showTierUpgrade />
+            <CanopyBranchesAccordion canopyTier={canopyTier} />
           </>
         )}
 
@@ -1212,12 +1071,16 @@ export function UpgradePanel() {
                     {biome.id}. {t(biome.nameKey)}
                   </div>
                   {biomeNodes.map((n) => (
-                    <RootNodeCard key={n.id} rootId={n.id} />
+                    <RootNodeCard
+                      key={n.id}
+                      rootId={n.id}
+                      highlightRecommended={n.id === smartRootId}
+                    />
                   ))}
                 </div>
               );
             })}
-            <div className="rounded-xl border border-sap/25 bg-sap-soft px-3 py-2.5 text-xs font-semibold text-sap">
+            <div className="rounded-xl border border-sap/25 bg-sap-soft px-3 py-2 text-xs font-semibold text-sap">
               {t('panel.allRootsComplete')}
             </div>
           </>

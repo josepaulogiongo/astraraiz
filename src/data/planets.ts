@@ -44,6 +44,11 @@ export interface PlanetDefinition {
   canopyMult: number;
   costRatioAdd: number;
   pollenMult: number;
+  starDewMult: number;
+  critChanceAdd: number;
+  tapMult: number;
+  cooldownSpeedMult: number;
+  eventSpawnSpeedMult: number;
   harmonicTolerance: number;
   harmonicMultOverride: number | null;
   // Progression & awakening config
@@ -101,6 +106,11 @@ export const PLANETS: readonly PlanetDefinition[] = [
     canopyMult: 1,
     costRatioAdd: PLANET_BALANCE_CONFIG.gaia.costRatioAdd,
     pollenMult: 1,
+    starDewMult: 1,
+    critChanceAdd: 0,
+    tapMult: 1,
+    cooldownSpeedMult: 1,
+    eventSpawnSpeedMult: 1,
     harmonicTolerance: 0.15,
     harmonicMultOverride: null,
     barrierCostScale: PLANET_BALANCE_CONFIG.gaia.barrierCostScale,
@@ -134,6 +144,11 @@ export const PLANETS: readonly PlanetDefinition[] = [
     canopyMult: 1,
     costRatioAdd: PLANET_BALANCE_CONFIG.cristalia.costRatioAdd,
     pollenMult: 1,
+    starDewMult: 1.5,
+    critChanceAdd: 0.15,
+    tapMult: 1,
+    cooldownSpeedMult: 1,
+    eventSpawnSpeedMult: 1,
     harmonicTolerance: 0.15,
     harmonicMultOverride: null,
     barrierCostScale: PLANET_BALANCE_CONFIG.cristalia.barrierCostScale,
@@ -167,6 +182,11 @@ export const PLANETS: readonly PlanetDefinition[] = [
     canopyMult: 4,
     costRatioAdd: PLANET_BALANCE_CONFIG.ignis.costRatioAdd,
     pollenMult: 1,
+    starDewMult: 1,
+    critChanceAdd: 0,
+    tapMult: 2,
+    cooldownSpeedMult: 1,
+    eventSpawnSpeedMult: 1,
     harmonicTolerance: 0.1,
     harmonicMultOverride: 3,
     barrierCostScale: PLANET_BALANCE_CONFIG.ignis.barrierCostScale,
@@ -200,6 +220,11 @@ export const PLANETS: readonly PlanetDefinition[] = [
     canopyMult: 1,
     costRatioAdd: PLANET_BALANCE_CONFIG.vespera.costRatioAdd,
     pollenMult: 3,
+    starDewMult: 1,
+    critChanceAdd: 0,
+    tapMult: 1,
+    cooldownSpeedMult: 1.5,
+    eventSpawnSpeedMult: 1.5,
     harmonicTolerance: 0.15,
     harmonicMultOverride: null,
     barrierCostScale: PLANET_BALANCE_CONFIG.vespera.barrierCostScale,
@@ -233,6 +258,11 @@ export const PLANETS: readonly PlanetDefinition[] = [
     canopyMult: 1,
     costRatioAdd: PLANET_BALANCE_CONFIG.eter.costRatioAdd,
     pollenMult: 1,
+    starDewMult: 1.25,
+    critChanceAdd: 0.1,
+    tapMult: 1.5,
+    cooldownSpeedMult: 1,
+    eventSpawnSpeedMult: 1.25,
     harmonicTolerance: 0.15,
     harmonicMultOverride: null,
     barrierCostScale: PLANET_BALANCE_CONFIG.eter.barrierCostScale,

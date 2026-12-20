@@ -313,14 +313,28 @@ export function encodeSaveCode(state: GameState, savedAt = Date.now()): string {
   return encodeSerializedSave(save);
 }
 
+const MAX_IMPORT_CHARS = 200_000;
+
+function safeJsonParse(raw: string): unknown {
+  return JSON.parse(raw, (key, value) => {
+    if (key === '__proto__' || key === 'constructor' || key === 'prototype') {
+      return undefined;
+    }
+    return value;
+  });
+}
+
 export function importSaveJson(rawJson: string): DecodeSaveResult {
   const trimmed = rawJson.trim();
   if (!trimmed) {
     return { ok: false, error: 'EMPTY_INPUT' };
   }
+  if (trimmed.length > MAX_IMPORT_CHARS) {
+    return { ok: false, error: 'INVALID_JSON' };
+  }
   let parsed: unknown;
   try {
-    parsed = JSON.parse(trimmed);
+    parsed = safeJsonParse(trimmed);
   } catch {
     return { ok: false, error: 'INVALID_JSON' };
   }

@@ -1,21 +1,24 @@
-import { formatDecimal, previewPollination } from '../../core';
+import { formatDecimal, formatMultiplierBonus, previewPollination } from '../../core';
 import { t } from '../../i18n';
 import { useGameStore } from '../../store/useGameStore';
 import { PollenIcon } from '../icons/GameIcons';
 
 export function PollinateModal() {
   const open = useGameStore((s) => s.pollinateModalOpen);
+  if (!open) {
+    return null;
+  }
+  return <PollinateModalBody />;
+}
+
+function PollinateModalBody() {
   const game = useGameStore((s) => s.game);
   const pollinate = useGameStore((s) => s.pollinate);
   const setOpen = useGameStore((s) => s.setPollinateModalOpen);
 
-  if (!open) {
-    return null;
-  }
-
   const notation = game.settings.notation;
   const preview = previewPollination(game);
-  const projectedPct = Math.round(preview.projectedPassiveMult.sub(1).mul(100).toNumber());
+  const projectedBonusLabel = formatMultiplierBonus(preview.projectedPassiveMult, notation);
 
   return (
     <div
@@ -36,7 +39,7 @@ export function PollinateModal() {
             })}
           </p>
           <div className="inline-flex items-center gap-2 rounded-md border border-pollen/35 bg-pollen-soft px-3 py-1 text-xs font-extrabold text-pollen tabular-nums mt-1">
-            {t('pollination.projectedBonus', { pct: projectedPct })}
+            {t('pollination.projectedBonus', { bonus: projectedBonusLabel })}
           </div>
         </div>
 

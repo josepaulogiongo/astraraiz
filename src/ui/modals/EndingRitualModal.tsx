@@ -38,6 +38,13 @@ function getFavoriteGuardianName(activations: Record<string, number>): string {
 
 export function EndingRitualModal() {
   const open = useGameStore((s) => s.endingRitualOpen);
+  if (!open) {
+    return null;
+  }
+  return <EndingRitualModalBody open={open} />;
+}
+
+function EndingRitualModalBody({ open }: { open: boolean }) {
   const game = useGameStore((s) => s.game);
   const closeEndingRitual = useGameStore((s) => s.closeEndingRitual);
   const completeTrueEnding = useGameStore((s) => s.completeTrueEnding);

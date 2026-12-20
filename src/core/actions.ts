@@ -1,14 +1,12 @@
 import { getSoilBarrierForRoot } from '../data/barriers';
-import { d, maxDecimal, minDecimal, ONE, safeDecimal } from './decimal';
+import { d, maxDecimal, minDecimal, safeDecimal, type Decimal } from './decimal';
 import {
   CANOPY_COST_RATIO,
   clampDiscount,
   evaluateFlow,
-  getBiomeIndex,
   getCanopyTierCost,
   getCanopyUpgradeCost,
-  getGlobalMultiplier,
-  getRootProduction,
+  getEffectiveRootProduction,
   getRootUnlockCost,
   getRootUpgradeCost,
   getTrunkUpgradeCost,
@@ -18,7 +16,7 @@ import {
   TOTAL_ROOT_NODES,
   TRUNK_COST_RATIO,
 } from './formulas';
-import { getGuardianCostDiscount, getGuardianRootMultiplier } from './guardians';
+import { getGuardianCostDiscount } from './guardians';
 import { getMutationCostDiscount } from './mutations';
 import { getActivePlanetModifiers } from './planets';
 import { applySoftCap } from './simulation';
@@ -30,6 +28,43 @@ import {
 } from './types';
 
 const MIN_PULSE_AMOUNT = d(2);
+export const TAP_PRODUCTION_SECONDS = 1;
+const MIN_TAP_LUMEN = d(1);
+
+/**
+ * Direct player tap anywhere on the tree canvas.
+ * Awards Lumen immediately so every tap gives visible, gratifying feedback.
+ * Scales with current effective LM/s (minimum 1 LM).
+ */
+export function tapTree(state: GameState): ActionResult {
+  const flow = evaluateFlow(state, true);
+  const planetMods = getActivePlanetModifiers(state);
+  const lumenPerSec = flow.effectiveRate.mul(flow.lumenValue);
+  const earned = safeDecimal(
+    maxDecimal(
+      lumenPerSec.mul(TAP_PRODUCTION_SECONDS).mul(planetMods.tapMult),
+      MIN_TAP_LUMEN.mul(planetMods.tapMult),
+    ),
+  );
+
+  return {
+    ok: true,
+    amountProduced: earned,
+    state: {
+      ...state,
+      stats: {
+        ...state.stats,
+        totalManualPulses: state.stats.totalManualPulses + 1,
+        totalLumenAllTime: safeDecimal(state.stats.totalLumenAllTime.add(earned)),
+      },
+      run: {
+        ...state.run,
+        lumen: safeDecimal(state.run.lumen.add(earned)),
+        lumenRunTotal: safeDecimal(state.run.lumenRunTotal.add(earned)),
+      },
+    },
+  };
+}
 
 export function pulseRoot(state: GameState, rootId?: number): ActionResult {
   const flow = evaluateFlow(state, true);
@@ -44,11 +79,7 @@ export function pulseRoot(state: GameState, rootId?: number): ActionResult {
         state,
       };
     }
-    const globalMult = getGlobalMultiplier(state, true);
-    const planetRootMult = state.meta.activePlanetId === 'cristalia' ? d(3) : ONE;
-    const biomeId = getBiomeIndex(rootId) + 1;
-    const guardianMult = getGuardianRootMultiplier(state, biomeId);
-    basePulse = getRootProduction(rootId, node.level, planetRootMult.mul(guardianMult), globalMult).mul(1.5);
+    basePulse = getEffectiveRootProduction(state, rootId, true).mul(1.5);
   }
 
   const amount = maxDecimal(basePulse, MIN_PULSE_AMOUNT);
@@ -226,6 +257,19 @@ export function previewCanopyUpgrade(
   );
 }
 
+export function getEffectiveRootUnlockCost(
+  state: GameState,
+  rootId: number,
+  costDiscount = 0,
+): Decimal {
+  const totalDiscount = clampDiscount(
+    costDiscount +
+      getGuardianCostDiscount(state, 'roots', true) +
+      getMutationCostDiscount(state, 'roots'),
+  );
+  return getRootUnlockCost(rootId, totalDiscount);
+}
+
 export function unlockRoot(
   state: GameState,
   rootId: number,
@@ -268,12 +312,7 @@ export function unlockRoot(
     }
   }
 
-  const totalDiscount = clampDiscount(
-    costDiscount +
-      getGuardianCostDiscount(state, 'roots', true) +
-      getMutationCostDiscount(state, 'roots'),
-  );
-  const cost = getRootUnlockCost(rootId, totalDiscount);
+  const cost = getEffectiveRootUnlockCost(state, rootId, costDiscount);
   if (state.run.lumen.lt(cost)) {
     return {
       ok: false,

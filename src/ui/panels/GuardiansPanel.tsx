@@ -1,5 +1,6 @@
 import {
   formatDecimal,
+  getAssignedGuardianEntries,
   getAssignedGuardianEntry,
   getGuardianBuffRemainingSec,
   getGuardianCooldownRemainingSec,
@@ -7,6 +8,7 @@ import {
   getMaxCanopySlots,
   getMaxTrunkSlots,
   getSymphonyStatus,
+  GUARDIAN_LEVEL_BONUS_STEP,
   hasSymphonyButtonMutation,
   isBiomeUnlockedForSlot,
   type Sector,
@@ -138,6 +140,7 @@ function GuardianCard({ def }: { def: GuardianDefinition }) {
 
   const upgradeCost = getGuardianUpgradeCost(def.id, gState!.level);
   const canAffordUpgrade = game.run.lumen.gte(upgradeCost);
+  const levelPowerBonusPct = Math.round((Math.max(1, gState!.level) - 1) * GUARDIAN_LEVEL_BONUS_STEP * 100);
   const currentSlotLabel = assignment
     ? assignment.sector === 'roots'
       ? t('guardians.slotRoots', { id: assignment.slotKey })
@@ -171,6 +174,7 @@ function GuardianCard({ def }: { def: GuardianDefinition }) {
             <span className="text-xs font-bold text-ink">{t(def.nameKey)}</span>
             <span className="rounded bg-well border border-line px-1.5 py-0.5 text-[10px] font-extrabold text-ink tabular-nums">
               {t('actions.level', { level: gState!.level })}
+              {levelPowerBonusPct > 0 ? ` (+${levelPowerBonusPct}%)` : ''}
             </span>
             <span
               className="rounded px-1.5 py-0.5 text-[10px] font-bold"
@@ -271,9 +275,22 @@ export function GuardiansPanel() {
   const nowMs = game.lastTickAt || Date.now();
   const symphony = getSymphonyStatus(game, nowMs);
   const symphonyUnlocked = hasSymphonyButtonMutation(game);
+  const assignedCount = getAssignedGuardianEntries(game).length;
+  let unlockedRootSlots = 0;
+  for (let b = 1; b <= 6; b += 1) {
+    if (isBiomeUnlockedForSlot(game, b)) unlockedRootSlots += 1;
+  }
+  const totalSlots = unlockedRootSlots + getMaxTrunkSlots(game) + getMaxCanopySlots(game);
 
   return (
     <div className="space-y-3">
+      {/* Compact Slots Summary Strip */}
+      <div className="rounded-xl border border-line bg-card px-3 py-2 flex items-center justify-between text-[11px] tabular-nums">
+        <span className="font-bold text-ink-muted">Slots de Guardiões ativos</span>
+        <span className="font-extrabold text-sap">
+          {assignedCount} / {totalSlots} alocados
+        </span>
+      </div>
       {/* Symphony Status Card */}
       <div
         className={`game-card rounded-xl p-3.5 space-y-2 border-l-4 ${

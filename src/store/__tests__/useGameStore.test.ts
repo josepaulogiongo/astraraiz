@@ -7,6 +7,14 @@ describe('useGameStore', () => {
     useGameStore.getState().resetGame();
   });
 
+  it('tapTree awards Lumen directly from minute 0', () => {
+    const store = useGameStore.getState();
+    expect(store.game.run.lumen.eq(0)).toBe(true);
+    store.tapTree(0, -40);
+    expect(useGameStore.getState().game.run.lumen.gt(0)).toBe(true);
+    expect(useGameStore.getState().game.stats.totalLumenAllTime.gt(0)).toBe(true);
+  });
+
   it('supports manual root -> trunk -> canopy pulse chain from minute 0', () => {
     const store = useGameStore.getState();
     expect(store.game.run.lumen.eq(0)).toBe(true);
@@ -100,5 +108,27 @@ describe('useGameStore', () => {
     const before = useGameStore.getState().game.settings.muted;
     useGameStore.getState().toggleMute();
     expect(useGameStore.getState().game.settings.muted).toBe(!before);
+  });
+
+  it('toggles slide-over menu drawer and opens specific tabs cleanly', () => {
+    expect(useGameStore.getState().menuOpen).toBe(false);
+    useGameStore.getState().toggleMenu();
+    expect(useGameStore.getState().menuOpen).toBe(true);
+    useGameStore.getState().setMenuOpen(false);
+    expect(useGameStore.getState().menuOpen).toBe(false);
+
+    useGameStore.getState().openMenuTab('mutations');
+    expect(useGameStore.getState().menuOpen).toBe(true);
+    expect(useGameStore.getState().activeTab).toBe('mutations');
+  });
+
+  it('triggers and dismisses planet arrival banner when switching worlds', () => {
+    expect(useGameStore.getState().planetArrivalBanner).toBeNull();
+    useGameStore.getState().debugSwitchPlanet('cristalia');
+    expect(useGameStore.getState().game.meta.activePlanetId).toBe('cristalia');
+    expect(useGameStore.getState().planetArrivalBanner?.planetId).toBe('cristalia');
+
+    useGameStore.getState().dismissPlanetArrivalBanner();
+    expect(useGameStore.getState().planetArrivalBanner).toBeNull();
   });
 });

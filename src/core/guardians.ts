@@ -192,7 +192,8 @@ export function getGuardianCritMultiplier(
   state: GameState,
   includeActiveBuffs: boolean,
 ): Decimal {
-  let critChance = getMutationCritChanceAdd(state);
+  let critChance =
+    getMutationCritChanceAdd(state) + getActivePlanetModifiers(state).critChanceAdd;
   for (const entry of getAssignedGuardianEntries(state)) {
     if (entry.guardianId === 'sapo_prisma') {
       critChance = Math.min(1, critChance + 0.1 * getLevelScale(entry.level));

@@ -49,6 +49,10 @@ export interface ActivePlanetModifiers {
   canopyMult: number;
   costRatioAdd: number;
   pollenMult: number;
+  starDewMult: number;
+  critChanceAdd: number;
+  tapMult: number;
+  eventSpawnSpeedMult: number;
   harmonicTolerance: number;
   harmonicMultOverride: number | null;
   globalMult: number;
@@ -93,27 +97,34 @@ export function getActivePlanetModifiers(state: GameState): ActivePlanetModifier
   let canopyMult = def.canopyMult;
   let costRatioAdd = def.costRatioAdd;
   let pollenMult = def.pollenMult;
+  let starDewMult = def.starDewMult;
+  let critChanceAdd = def.critChanceAdd;
+  let tapMult = def.tapMult;
+  let eventSpawnSpeedMult = def.eventSpawnSpeedMult;
   let harmonicTolerance = def.harmonicTolerance;
   let harmonicMultOverride = def.harmonicMultOverride;
   let globalMult = 1;
-  let cooldownSpeedMult = 1;
+  let cooldownSpeedMult = def.cooldownSpeedMult;
   let eterPhase: EterPhaseInfo | null = null;
 
   if (def.id === 'eter') {
     eterPhase = getEterPhase(state);
     if (eterPhase.phase === 'lunar') {
-      // Lunar phase echoes Cristália: huge root extraction, denser trunk.
+      // Lunar phase echoes Cristália: huge root extraction, denser trunk, extra Star Dew.
       rootMult *= 3;
       trunkDiv *= 2;
+      starDewMult *= 1.5;
     } else if (eterPhase.phase === 'solar') {
-      // Solar phase echoes Ignis-IV: supercharged canopy & stricter/stronger resonance.
+      // Solar phase echoes Ignis-IV: supercharged canopy, stronger taps & stricter/stronger resonance.
       canopyMult *= 4;
       harmonicTolerance = Math.min(harmonicTolerance, 0.1);
       harmonicMultOverride = 3;
+      tapMult *= 2;
     } else {
-      // Ethereal phase echoes Vespera: 3x pollen & 2x guardian cooldown speed.
+      // Ethereal phase echoes Vespera: 3x pollen, 2x guardian cooldown speed & faster events.
       pollenMult *= 3;
       cooldownSpeedMult *= 2;
+      eventSpawnSpeedMult *= 1.5;
     }
   }
 
@@ -133,6 +144,10 @@ export function getActivePlanetModifiers(state: GameState): ActivePlanetModifier
     canopyMult,
     costRatioAdd,
     pollenMult,
+    starDewMult,
+    critChanceAdd,
+    tapMult,
+    eventSpawnSpeedMult,
     harmonicTolerance,
     harmonicMultOverride,
     globalMult,
@@ -249,8 +264,12 @@ export function getCosmicGlobalMultiplier(state: GameState): Decimal {
   if (cos.lte(0)) {
     return ONE;
   }
-  // Gentle passive bonus from holding Cosmic Essence so saving COS feels rewarding too.
-  return ONE.add(cos.mul(0.25));
+  // +25% per held COS up to 1,000 COS, then smooth continuous taper so holding COS
+  // always feels rewarding without collapsing late-planet pacing.
+  if (cos.lte(1_000)) {
+    return ONE.add(cos.mul(0.25));
+  }
+  return safeDecimal(ONE.add(d(250).mul(cos.div(1_000).pow(0.62))));
 }
 
 // ================= PASSIVE STELLAR FLOW =================
@@ -294,6 +313,11 @@ export function getTranscendenceCost(cycle: number): Decimal {
   return safeDecimal(
     new Decimal(TRANSCENDENCE_BASE_LUMEN).mul(Decimal.pow(10, safeCycle * TRANSCENDENCE_STEP_EXP)),
   );
+}
+
+export function getTranscendenceCosBonus(cycle: number): Decimal {
+  const safeCycle = Math.max(0, Math.floor(cycle));
+  return safeDecimal(d(100).mul(Decimal.pow(5, Math.min(40, safeCycle))));
 }
 
 export function canTranscend(state: GameState): boolean {
@@ -619,9 +643,7 @@ export function transcend(state: GameState, nowMs = state.lastTickAt): ActionRes
   }
 
   const nextCycle = state.meta.transcendenceCycle + 1;
-  const cosBonus = safeDecimal(
-    d(100).mul(Decimal.pow(5, Math.min(40, state.meta.transcendenceCycle))),
-  );
+  const cosBonus = getTranscendenceCosBonus(state.meta.transcendenceCycle);
 
   return {
     ok: true,

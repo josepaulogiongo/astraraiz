@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { COSMIC_UPGRADES, ENDLESS_CHALLENGES, PLANETS } from '../../data/planets';
+import { getPlanetVisualTheme } from '../../render/PlanetThemes';
+import { tapTree } from '../actions';
 import { stepAutomation } from '../automation';
 import { d, Decimal } from '../decimal';
-import { evaluateFlow } from '../formulas';
+import { evaluateFlow, getPassiveStarDewRate } from '../formulas';
 import { activateGuardian, getGuardianCooldownSpeedMultiplier, unlockGuardian } from '../guardians';
 import {
   abandonEndlessChallenge,
@@ -66,17 +68,26 @@ describe('Layer 3 — 5 Planets, Cosmic Essence, True Ending & Endless Mode', ()
     expect(gaiaMods.canopyMult).toBe(1);
     expect(gaiaMods.pollenMult).toBe(1);
 
-    // Cristália: 3x roots, 2x trunk pressure requirement (div 2)
+    // Cristália: 3x roots, 2x trunk pressure requirement (div 2), 1.5x Star Dew & +15% crit
     const cristaliaState: GameState = {
       ...base,
       meta: { ...base.meta, activePlanetId: 'cristalia' },
+      run: { ...base.run, canopyTier: 2 },
+    };
+    const gaiaTier2: GameState = {
+      ...base,
+      run: { ...base.run, canopyTier: 2 },
     };
     const cFlow = evaluateFlow(cristaliaState, false);
-    const gFlow = evaluateFlow(base, false);
+    const gFlow = evaluateFlow(gaiaTier2, false);
     expect(cFlow.rootRate.div(gFlow.rootRate).toNumber()).toBeCloseTo(3, 6);
     expect(cFlow.trunkRate.div(gFlow.trunkRate).toNumber()).toBeCloseTo(0.5, 6);
+    expect(
+      getPassiveStarDewRate(cristaliaState).div(getPassiveStarDewRate(gaiaTier2)).toNumber(),
+    ).toBeCloseTo(1.5, 6);
+    expect(cFlow.lumenValue.gt(gFlow.lumenValue)).toBe(true);
 
-    // Ignis-IV: 4x canopy conversion, stricter resonance tolerance (0.10), 3x resonance bonus
+    // Ignis-IV: 4x canopy conversion, stricter resonance tolerance (0.10), 3x resonance bonus, 2x tap
     const ignisState: GameState = {
       ...base,
       meta: { ...base.meta, activePlanetId: 'ignis' },
@@ -85,14 +96,30 @@ describe('Layer 3 — 5 Planets, Cosmic Essence, True Ending & Endless Mode', ()
     expect(iMods.canopyMult).toBe(4);
     expect(iMods.harmonicTolerance).toBeCloseTo(0.1, 6);
     expect(iMods.harmonicMultOverride).toBe(3);
+    expect(iMods.tapMult).toBe(2);
+    expect(tapTree(ignisState).amountProduced!.div(tapTree(base).amountProduced!).toNumber()).toBeCloseTo(2, 6);
 
-    // Vespera: steeper cost scaling, 3x pollen
+    // Vespera: steeper cost scaling, 3x pollen, 1.5x cooldown speed & 1.5x event frequency
     const vesperaState: GameState = {
       ...base,
       meta: { ...base.meta, activePlanetId: 'vespera' },
     };
     expect(getTotalPollenMultiplier(vesperaState).toNumber()).toBeCloseTo(3, 6);
     expect(getActivePlanetModifiers(vesperaState).costRatioAdd).toBeGreaterThan(0);
+    expect(getActivePlanetModifiers(vesperaState).cooldownSpeedMult).toBeCloseTo(1.5, 6);
+    expect(getActivePlanetModifiers(vesperaState).eventSpawnSpeedMult).toBeCloseTo(1.5, 6);
+
+    // Every planet has a distinct visual sky & celestial style
+    const skySignatures = new Set(
+      PLANETS.map((p) => {
+        const theme = getPlanetVisualTheme({
+          ...base,
+          meta: { ...base.meta, activePlanetId: p.id },
+        });
+        return `${theme.celestialStyle}:${theme.ridgeStyle}:${theme.floraStyle}:${theme.skyStops[5]}`;
+      }),
+    );
+    expect(skySignatures.size).toBe(5);
 
     // Nebulosa Éter deterministic 5-min (300s) phase cycle: lunar -> solar -> ethereal
     const eterLunar: GameState = {

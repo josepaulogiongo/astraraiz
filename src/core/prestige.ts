@@ -2,6 +2,7 @@ import { d, Decimal, maxDecimal, safeDecimal, ZERO } from './decimal';
 import {
   calculatePollenGain,
   getPollenPassiveMultiplier,
+  POLLEN_BASE_REWARD,
   POLLEN_EXPONENT,
   POLLEN_MIN_LUMEN,
   TOTAL_ROOT_NODES,
@@ -26,6 +27,7 @@ import {
 export interface PollinationPreview {
   canPollinate: boolean;
   pollenGain: Decimal;
+  minRewardAtThreshold: Decimal;
   nextPollenLumenTarget: Decimal;
   progressToNextPollen: number;
   currentPassiveMult: Decimal;
@@ -46,18 +48,28 @@ export function getTotalPollenMultiplier(state: GameState): Decimal {
 export function previewPollination(state: GameState): PollinationPreview {
   const totalPollenMultiplier = getTotalPollenMultiplier(state);
   const pollenGain = calculatePollenGain(state.run.lumenRunTotal, totalPollenMultiplier);
-  const nextCount = pollenGain.add(1);
   const minThreshold = d(POLLEN_MIN_LUMEN);
+  const minRewardAtThreshold = safeDecimal(
+    maxDecimal(d(1), d(POLLEN_BASE_REWARD).mul(totalPollenMultiplier).floor()),
+  );
 
-  const safeMult = maxDecimal(d(1e-9), totalPollenMultiplier);
-  const nextPollenLumenTarget = safeDecimal(
-    nextCount.div(safeMult).pow(1 / POLLEN_EXPONENT).mul(minThreshold),
+  const effScale = maxDecimal(
+    d(1e-9),
+    safeDecimal(totalPollenMultiplier.mul(POLLEN_BASE_REWARD)),
   );
 
   let prevThreshold = ZERO;
+  let nextPollenLumenTarget = minThreshold;
+
   if (pollenGain.gt(0)) {
-    prevThreshold = safeDecimal(
-      pollenGain.div(safeMult).pow(1 / POLLEN_EXPONENT).mul(minThreshold),
+    const nextCount = pollenGain.add(1);
+    prevThreshold = maxDecimal(
+      minThreshold,
+      safeDecimal(pollenGain.div(effScale).pow(1 / POLLEN_EXPONENT).mul(minThreshold)),
+    );
+    nextPollenLumenTarget = maxDecimal(
+      minThreshold,
+      safeDecimal(nextCount.div(effScale).pow(1 / POLLEN_EXPONENT).mul(minThreshold)),
     );
   }
 
@@ -78,6 +90,7 @@ export function previewPollination(state: GameState): PollinationPreview {
   return {
     canPollinate: pollenGain.gte(1),
     pollenGain,
+    minRewardAtThreshold,
     nextPollenLumenTarget,
     progressToNextPollen,
     currentPassiveMult,

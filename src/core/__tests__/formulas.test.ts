@@ -5,13 +5,18 @@ import {
   calculatePollenGain,
   clampDiscount,
   evaluateFlow,
+  getEffectiveRootProduction,
   getGeometricSeriesCost,
   getMaxAffordableCount,
   getMilestoneMultiplier,
   getNextMilestoneLevel,
+  getPollenPassiveMultiplier,
   getRootBaseProduction,
+  getRootStageMultiplier,
   getRootUnlockCost,
   getRootUpgradeCost,
+  POLLEN_BASE_REWARD,
+  POLLEN_MIN_LUMEN,
   previewBulkPurchase,
   ROOT_COST_RATIO,
 } from '../formulas';
@@ -200,10 +205,31 @@ describe('formulas', () => {
     expect(ignisFlow.harmonicMultiplier.eq(d(3))).toBe(true);
   });
 
-  it('computes prestige rewards for Pollen and Cosmic Essence', () => {
-    expect(calculatePollenGain(d(9.99e8)).eq(0)).toBe(true);
-    expect(calculatePollenGain(d(1e9)).eq(1)).toBe(true);
-    expect(calculatePollenGain(d(1e11)).gte(3)).toBe(true);
+  it('computes prestige rewards for Pollen and Cosmic Essence with smooth passive scaling', () => {
+    expect(calculatePollenGain(d(POLLEN_MIN_LUMEN - 1)).eq(0)).toBe(true);
+    expect(calculatePollenGain(d(POLLEN_MIN_LUMEN)).eq(POLLEN_BASE_REWARD)).toBe(true);
+    expect(calculatePollenGain(d(POLLEN_MIN_LUMEN * 2)).gt(POLLEN_BASE_REWARD)).toBe(true);
+    expect(calculatePollenGain(d(1e12)).gte(50)).toBe(true);
+
+    // Passive Pollen multiplier: +8%/POL early, smooth continuous taper above 1,000 POL
+    expect(getPollenPassiveMultiplier(d(0)).eq(1)).toBe(true);
+    expect(getPollenPassiveMultiplier(d(5)).toNumber()).toBeCloseTo(1.4, 6);
+    expect(getPollenPassiveMultiplier(d(1000)).toNumber()).toBeCloseTo(81, 6);
+    const hugePassive = getPollenPassiveMultiplier(new Decimal('1e40'));
+    expect(hugePassive.isFinite()).toBe(true);
+    expect(hugePassive.gt(81)).toBe(true);
+
+    // Deep root stage scaling stays 1x up to Lv 60 and scales smoothly above Lv 60
+    expect(getRootStageMultiplier(60).eq(1)).toBe(true);
+    expect(getRootStageMultiplier(80).gt(2)).toBe(true);
+
+    // Effective root production reflects planet/meta multipliers identically to total
+    const cristalia = {
+      ...createInitialGameState(),
+      meta: { ...createInitialGameState().meta, activePlanetId: 'cristalia' as const },
+    };
+    const effRoot1 = getEffectiveRootProduction(cristalia, 1, false);
+    expect(effRoot1.eq(evaluateFlow(cristalia, false).rootRate)).toBe(true);
 
     expect(calculateCosmicEssenceGain(d(9999)).eq(0)).toBe(true);
     expect(calculateCosmicEssenceGain(d(1e4), ONE, ONE).eq(1)).toBe(true);

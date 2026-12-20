@@ -2,6 +2,7 @@ import { d, maxDecimal, ONE, safeDecimal, ZERO } from './decimal';
 import { evaluateFlow } from './formulas';
 import { reduceAllGuardianCooldowns } from './guardians';
 import { getMutationEventRewardMult, getMutationEventSpawnSpeedMult } from './mutations';
+import { getActivePlanetModifiers } from './planets';
 import {
   type ActionResult,
   type ActiveWorldEvent,
@@ -24,6 +25,13 @@ const ALL_EVENT_KINDS: readonly WorldEventKind[] = [
   'dew_comet',
   'resonance_node',
 ];
+
+function getTotalEventSpawnSpeedMult(state: GameState): number {
+  return (
+    getMutationEventSpawnSpeedMult(state) *
+    getActivePlanetModifiers(state).eventSpawnSpeedMult
+  );
+}
 
 function nextDelayMs(rng: () => number, spawnSpeedMult = 1): number {
   const clamped = Math.max(0, Math.min(1, rng()));
@@ -110,7 +118,7 @@ export function spawnWorldEvent(
     run: {
       ...state.run,
       activeEvent: event,
-      nextEventSpawnAt: nowMs + nextDelayMs(rng, getMutationEventSpawnSpeedMult(state)),
+      nextEventSpawnAt: nowMs + nextDelayMs(rng, getTotalEventSpawnSpeedMult(state)),
     },
   };
 }
@@ -132,7 +140,7 @@ export function stepWorldEvent(
         ...state,
         run: {
           ...state.run,
-          nextEventSpawnAt: nowMs + nextDelayMs(rng, getMutationEventSpawnSpeedMult(state)),
+          nextEventSpawnAt: nowMs + nextDelayMs(rng, getTotalEventSpawnSpeedMult(state)),
         },
       };
     }
@@ -147,7 +155,7 @@ export function stepWorldEvent(
         activeEvent: null,
         nextEventSpawnAt: Math.max(
           state.run.nextEventSpawnAt,
-          nowMs + nextDelayMs(rng, getMutationEventSpawnSpeedMult(state)),
+          nowMs + nextDelayMs(rng, getTotalEventSpawnSpeedMult(state)),
         ),
       },
     };
@@ -280,7 +288,7 @@ export function tapWorldEvent(
       starDew: safeDecimal(nextState.run.starDew.add(starDewReward)),
       activeBuffs: nextBuffs,
       activeEvent: null,
-      nextEventSpawnAt: nowMs + nextDelayMs(rng, getMutationEventSpawnSpeedMult(state)),
+      nextEventSpawnAt: nowMs + nextDelayMs(rng, getTotalEventSpawnSpeedMult(state)),
     },
   };
 

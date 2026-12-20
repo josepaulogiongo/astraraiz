@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   canBuyCosmicUpgrade,
   canTranscend,
@@ -10,10 +10,12 @@ import {
   getPassiveStellarFlowMultiplier,
   getPlanetPassiveFlowContribution,
   getStellarBridgeChargeRatePerSec,
+  getTranscendenceCosBonus,
   getTranscendenceCost,
   getTranscendenceMultiplier,
   isPlanetUnlocked,
   previewPlanetaryAwakening,
+  previewPollination,
   type EndlessChallengeId,
   type PlanetId,
 } from '../../core';
@@ -25,7 +27,9 @@ import {
   PLANETS,
 } from '../../data/planets';
 import { t, type TranslationKey } from '../../i18n';
+import { getPlanetVisualTheme } from '../../render/PlanetThemes';
 import { useGameStore } from '../../store/useGameStore';
+import { getPlanetQuickTraitChips } from '../hud/PlanetArrivalBanner';
 import {
   CheckIcon,
   CosmosIcon,
@@ -248,10 +252,18 @@ export function PlanetsPanel() {
   const transcend = useGameStore((s) => s.transcend);
   const startEndlessChallenge = useGameStore((s) => s.startEndlessChallenge);
   const abandonEndlessChallenge = useGameStore((s) => s.abandonEndlessChallenge);
+  const setActiveTab = useGameStore((s) => s.setActiveTab);
 
   const [selectedId, setSelectedId] = useState<PlanetId>(game.meta.activePlanetId);
 
+  // Always follow planet changes when launching Stellar Seed or travelling
+  useEffect(() => {
+    setSelectedId(game.meta.activePlanetId);
+  }, [game.meta.activePlanetId]);
+
   const notation = game.settings.notation;
+  const activePlanet = getPlanetDefinition(game.meta.activePlanetId);
+  const activeTheme = getPlanetVisualTheme(game);
   const selectedPlanet = getPlanetDefinition(selectedId);
   const prevPlanet =
     selectedPlanet.order > 1
@@ -265,32 +277,54 @@ export function PlanetsPanel() {
   const passiveFlowMult = getPassiveStellarFlowMultiplier(game);
   const selectedFlowMult = getPlanetPassiveFlowContribution(game, selectedId);
   const awakening = previewPlanetaryAwakening(game);
+  const pollPreview = previewPollination(game);
   const nextAfterCurrent = getNextPlanetId(game.meta.activePlanetId) ?? game.meta.activePlanetId;
   const nextAfterCurrentMeta = getPlanetDefinition(nextAfterCurrent);
 
   const eterPhase =
     selectedId === 'eter' || game.meta.activePlanetId === 'eter' ? getEterPhase(game) : null;
+  const activeTraitChips = getPlanetQuickTraitChips(activePlanet.id, eterPhase?.phase);
+  const selectedTraitChips = getPlanetQuickTraitChips(
+    selectedPlanet.id,
+    selectedId === 'eter' ? eterPhase?.phase : null,
+  );
 
   const bridgeRate = getStellarBridgeChargeRatePerSec(game);
   const bridgeReady = canTriggerTrueEnding(game);
   const transCost = getTranscendenceCost(game.meta.transcendenceCycle);
   const transMult = getTranscendenceMultiplier(game);
   const canDoTranscend = canTranscend(game);
-  const nextCycleCos = Math.round(100 * Math.pow(5, Math.min(40, game.meta.transcendenceCycle)));
+  const nextCycleCos = getTranscendenceCosBonus(game.meta.transcendenceCycle);
 
   return (
     <div className="space-y-3">
-      {/* Summary Header */}
-      <div className="game-card rounded-xl p-3 space-y-2 border-l-4 border-l-cosmic">
+      {/* Crystal-Clear Active Location Banner */}
+      <div
+        className="rounded-xl border-2 p-3 space-y-2 shadow-xs"
+        style={{
+          backgroundColor: activeTheme.badgeBg,
+          borderColor: `${activeTheme.badgeBorder}88`,
+        }}
+      >
         <div className="flex items-start justify-between gap-2">
-          <div>
-            <h3 className="text-xs font-extrabold uppercase tracking-wider text-cosmic flex items-center gap-1.5">
-              <CosmosIcon size={14} />
-              <span>Mapa dos Planetas</span>
-            </h3>
-            <p className="text-[11px] text-ink-muted mt-0.5 leading-snug">
-              Complete um planeta para viajar para novos mundos e multiplicar seus ganhos para sempre.
-            </p>
+          <div className="flex items-center gap-2.5 min-w-0">
+            <span
+              className="w-9 h-9 rounded-xl border bg-card flex items-center justify-center shrink-0"
+              style={{ borderColor: `${activeTheme.badgeBorder}66`, color: activeTheme.badgeText }}
+            >
+              <PlanetEmblem id={activePlanet.id} size={20} />
+            </span>
+            <div className="min-w-0">
+              <div
+                className="text-[10px] font-extrabold uppercase tracking-wider whitespace-nowrap"
+                style={{ color: activeTheme.badgeText }}
+              >
+                Planeta atual · {activePlanet.order}/5
+              </div>
+              <h3 className="font-display text-sm font-bold text-ink leading-tight truncate">
+                {t(activePlanet.nameKey as TranslationKey)}
+              </h3>
+            </div>
           </div>
           <div className="text-right shrink-0 tabular-nums">
             <div className="text-xs font-extrabold text-cosmic">
@@ -301,7 +335,20 @@ export function PlanetsPanel() {
             </div>
           </div>
         </div>
-        <div className="rounded-lg bg-cosmic-soft border border-cosmic/25 px-2.5 py-1.5 text-[11px] font-bold text-cosmic tabular-nums flex items-center gap-1.5">
+
+        <div className="flex flex-wrap gap-1">
+          {activeTraitChips.map((chip) => (
+            <span
+              key={chip}
+              className="rounded-md bg-card/85 border px-1.5 py-0.5 text-[10px] font-bold"
+              style={{ borderColor: `${activeTheme.badgeBorder}44`, color: activeTheme.badgeText }}
+            >
+              {chip}
+            </span>
+          ))}
+        </div>
+
+        <div className="rounded-lg bg-card/80 border border-cosmic/25 px-2.5 py-1.5 text-[11px] font-bold text-cosmic tabular-nums flex items-center gap-1.5">
           <SparkleIcon size={13} className="shrink-0" />
           <span>{t('planets.passiveFlowLabel', { mult: formatDecimal(passiveFlowMult, notation) })}</span>
         </div>
@@ -309,6 +356,52 @@ export function PlanetsPanel() {
 
       {/* Interactive Celestial Orrery Map */}
       <GalacticMapSvg selectedPlanetId={selectedId} onSelect={setSelectedId} />
+
+      {/* Quick 1–5 Planet Selector Strip */}
+      <div className="grid grid-cols-5 gap-1">
+        {PLANETS.map((p) => {
+          const pActive = game.meta.activePlanetId === p.id;
+          const pSelected = selectedId === p.id;
+          const pUnlocked = isPlanetUnlocked(game, p.id);
+          const pDone = game.meta.completedPlanets.includes(p.id);
+          const shortLabel = p.id === 'eter' ? 'Éter' : t(p.nameKey as TranslationKey).split(' ')[0];
+          return (
+            <button
+              key={p.id}
+              type="button"
+              onClick={() => setSelectedId(p.id)}
+              className={`rounded-lg border px-1 py-1.5 flex flex-col items-center gap-0.5 text-center transition cursor-pointer ${
+                pSelected
+                  ? 'bg-card shadow-xs'
+                  : pUnlocked
+                    ? 'bg-parchment/80 border-line hover:bg-card'
+                    : 'bg-well/50 border-line/60 opacity-65'
+              }`}
+              style={{
+                borderColor: pSelected ? p.accent : undefined,
+              }}
+            >
+              <span style={{ color: pUnlocked ? p.accent : '#857968' }}>
+                <PlanetEmblem id={p.id} size={14} />
+              </span>
+              <span className="text-[9.5px] font-bold text-ink truncate max-w-full">
+                {shortLabel}
+              </span>
+              <span className="text-[8.5px] font-extrabold uppercase tracking-tight">
+                {pActive ? (
+                  <span style={{ color: p.accent }}>Aqui</span>
+                ) : pDone ? (
+                  <span className="text-lumen">✓</span>
+                ) : pUnlocked ? (
+                  <span className="text-sap">Livre</span>
+                ) : (
+                  <span className="text-ink-soft">#{p.order}</span>
+                )}
+              </span>
+            </button>
+          );
+        })}
+      </div>
 
       {/* Selected Planet Card */}
       <div
@@ -358,6 +451,18 @@ export function PlanetsPanel() {
               {formatDecimal(selectedFlowMult, notation)}×
             </span>
           )}
+        </div>
+
+        <div className="flex flex-wrap gap-1">
+          {selectedTraitChips.map((chip) => (
+            <span
+              key={chip}
+              className="rounded-md px-2 py-0.5 text-[10px] font-bold"
+              style={{ backgroundColor: `${selectedPlanet.accent}18`, color: selectedPlanet.accent }}
+            >
+              {chip}
+            </span>
+          ))}
         </div>
 
         <div className="grid grid-cols-1 gap-1.5 text-[11px]">
@@ -431,7 +536,21 @@ export function PlanetsPanel() {
         )}
 
         {unlocked && !isCurrent && (
-          <div className="space-y-1">
+          <div className="space-y-1.5">
+            {pollPreview.canPollinate && (
+              <div className="rounded-lg border border-pollen/35 bg-pollen-soft px-2.5 py-1.5 text-[10.5px] font-semibold text-pollen flex items-center justify-between gap-2">
+                <span>
+                  Você tem +{formatDecimal(pollPreview.pollenGain, notation)} POL pendentes nesta run!
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('mutations')}
+                  className="underline font-extrabold shrink-0 cursor-pointer"
+                >
+                  Polinizar antes
+                </button>
+              </div>
+            )}
             <button
               type="button"
               onClick={() => travelToPlanet(selectedId)}

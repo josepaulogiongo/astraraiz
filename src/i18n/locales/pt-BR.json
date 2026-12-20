@@ -403,11 +403,11 @@
     "title": "Polinização — Outono Ancestral",
     "subtitle": "A Árvore-Mundo libera esporos dourados pelos céus e renasce mais forte.",
     "currentPollen": "Pólen disponível",
-    "lifetimeBonus": "Bônus vitalício: +{{pct}}% global",
-    "projectedBonus": "Após polinizar: +{{pct}}% global",
+    "lifetimeBonus": "Bônus vitalício: {{bonus}} global",
+    "projectedBonus": "Após polinizar: {{bonus}} global",
     "pendingGain": "+{{amount}} POL nesta run",
     "nextPollenAt": "Próximo POL em {{amount}} LM na run",
-    "minRequirement": "Acumule 1 B de Lumen na run atual para liberar a 1ª Polinização.",
+    "minRequirement": "Acumule 500 M de Lumen na run atual para colher +{{minReward}} POL.",
     "action": "Polinizar Agora",
     "modalTitle": "Confirmar Polinização",
     "modalSubtitle": "Você colherá +{{amount}} Pólen Ancestral (POL) para a Árvore de Mutações.",
@@ -821,8 +821,8 @@
       "cristalia": {
         "name": "Cristália",
         "subtitle": "Cavernas de Quartzo Líquido",
-        "modifierTitle": "Seiva Densa",
-        "modifierDesc": "Raízes produzem 3× mais, mas o Tronco exige 2× mais pressão.",
+        "modifierTitle": "Seiva Cristalina",
+        "modifierDesc": "Raízes produzem 3× mais, Orvalho 1,5× e +15% crítico, mas o Tronco exige 2× mais pressão.",
         "relicTitle": "2º Fragmento + Refração Eterna",
         "relicDesc": "Todas as gotas críticas valem 5× globalmente."
       },
@@ -830,15 +830,15 @@
         "name": "Ignis-IV",
         "subtitle": "Forja Solar Ancestral",
         "modifierTitle": "Sobrecarga Solar",
-        "modifierDesc": "Copa converte 4× mais rápido; Ressonância exige ≤10% para dar 3× Lumen.",
+        "modifierDesc": "Copa converte 4× mais rápido, toques rendem 2× Luz e Ressonância (≤10%) entrega 3× Lumen.",
         "relicTitle": "3º Fragmento + Guardiã Fênix-Semente",
         "relicDesc": "Libera a Guardiã lendária Fênix-Semente (10× global)."
       },
       "vespera": {
         "name": "Vespera Gravitacional",
         "subtitle": "Planeta dos Ciclos Rápidos",
-        "modifierTitle": "Gravidade Invertida",
-        "modifierDesc": "Custos escalam mais rápido, mas Polinizações rendem 3× mais Pólen.",
+        "modifierTitle": "Gravidade Temporal",
+        "modifierDesc": "Custos escalam mais rápido, mas Polinizações rendem 3× Pólen, recarga 1,5× e eventos 1,5×.",
         "relicTitle": "4º Fragmento + Auto-Polinização",
         "relicDesc": "Libera Auto-Polinização opcional e 2× velocidade de recarga de Guardiões."
       },
@@ -846,7 +846,7 @@
         "name": "Nebulosa Éter",
         "subtitle": "Fronteira do Núcleo Estelar",
         "modifierTitle": "Convergência Total",
-        "modifierDesc": "Alterna entre fases Lunar, Solar e Etérea a cada 5 minutos.",
+        "modifierDesc": "Alterna céu e regras entre fases Lunar, Solar e Etérea a cada 5 minutos (+25% Orvalho e eventos).",
         "relicTitle": "5º Fragmento + Ponte Estelar",
         "relicDesc": "Habilita o Ritual do Despertar do Núcleo Estelar (Final Verdadeiro)!"
       }

@@ -3,6 +3,7 @@ import {
   areMutationPrerequisitesMet,
   canBuyMutation,
   formatDecimal,
+  formatMultiplierBonus,
   getMutationCost,
   getMutationLevel,
   getUnlockedMutationCountInBranch,
@@ -138,7 +139,7 @@ export function MutationsPanel() {
 
   const notation = game.settings.notation;
   const preview = previewPollination(game);
-  const passiveBonusPct = Math.round(preview.currentPassiveMult.sub(1).mul(100).toNumber());
+  const passiveBonusLabel = formatMultiplierBonus(preview.currentPassiveMult, notation);
   const progressPct = Math.round(preview.progressToNextPollen * 100);
 
   const hasAutoBuyer = getMutationLevel(game, 'auto_buyer') >= 1;
@@ -171,7 +172,7 @@ export function MutationsPanel() {
               {formatDecimal(game.meta.pollen, notation)} POL
             </div>
             <div className="text-[10px] font-semibold text-ink-muted">
-              {t('pollination.lifetimeBonus', { pct: passiveBonusPct })}
+              {t('pollination.lifetimeBonus', { bonus: passiveBonusLabel })}
             </div>
           </div>
         </div>
@@ -183,7 +184,9 @@ export function MutationsPanel() {
                 ? t('pollination.pendingGain', {
                     amount: formatDecimal(preview.pollenGain, notation),
                   })
-                : t('pollination.minRequirement')}
+                : t('pollination.minRequirement', {
+                    minReward: formatDecimal(preview.minRewardAtThreshold, notation),
+                  })}
             </span>
             <span className="font-bold text-ink-muted shrink-0 ml-2">{progressPct}%</span>
           </div>
@@ -303,17 +306,18 @@ export function MutationsPanel() {
         </div>
       )}
 
-      {/* 4 Branches Selector */}
+      {/* 4 Branches Selector with live affordable indicator */}
       <div className="grid grid-cols-4 gap-1.5">
         {MUTATION_BRANCHES.map((b) => {
           const active = branch === b.id;
           const unlockedCount = getUnlockedMutationCountInBranch(game, b.id);
+          const hasAffordable = getMutationsByBranch(b.id).some((m) => canBuyMutation(game, m.id));
           return (
             <button
               key={b.id}
               type="button"
               onClick={() => setBranch(b.id)}
-              className={`min-h-[54px] rounded-xl border px-1.5 py-1.5 flex flex-col items-center justify-center gap-0.5 transition cursor-pointer ${
+              className={`relative min-h-[54px] rounded-xl border px-1.5 py-1.5 flex flex-col items-center justify-center gap-0.5 transition cursor-pointer ${
                 active
                   ? 'bg-card text-ink shadow-xs'
                   : 'border-line bg-well/60 text-ink-muted hover:bg-card/70'
@@ -323,6 +327,12 @@ export function MutationsPanel() {
                 color: active ? b.accent : undefined,
               }}
             >
+              {hasAffordable && (
+                <span
+                  className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-pollen ring-2 ring-card"
+                  aria-hidden="true"
+                />
+              )}
               {branchIcon(b.id, 15)}
               <span className="text-[10px] font-bold truncate max-w-full">
                 {t(b.nameKey as TranslationKey)}

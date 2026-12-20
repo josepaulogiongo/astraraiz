@@ -16,7 +16,7 @@ import {
 import { d, maxDecimal, ZERO, type Decimal } from './decimal';
 import {
   evaluateFlow,
-  getRootBaseProduction,
+  getEffectiveRootProduction,
   TOTAL_ROOT_NODES,
 } from './formulas';
 import {
@@ -98,7 +98,9 @@ function buyBestRootInBottleneckMode(state: GameState): GameState {
     if (!preview.canAfford || preview.totalCost.lte(0)) {
       continue;
     }
-    const marginalGain = getRootBaseProduction(id);
+    const currentProd = getEffectiveRootProduction(state, id, true);
+    const nextProd = getEffectiveRootProduction(state, id, true, node.level + 1);
+    const marginalGain = maxDecimal(ZERO, nextProd.sub(currentProd));
     const score = marginalGain.div(preview.totalCost);
     if (bestRootId === null || score.gt(bestScore)) {
       bestRootId = id;
